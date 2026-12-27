@@ -1,4 +1,4 @@
-  <!doctype html>
+<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -584,7 +584,28 @@ function finishMatch(){
 }
 function simulateOtherMatches(){let l=league(),roundGames=l.schedule[l.round-1]||[];roundGames.forEach(m=>{if(m.played)return;let [h,a]=simulateResult(m.home,m.away);m.homeGoals=h;m.awayGoals=a;m.played=true;updateTable(l,m)})}
 $('play').onclick=startMatch;$('backHome').onclick=()=>{window.LiveMatchBoard.stop();$('live').classList.add('hidden');$('home').classList.remove('hidden');render()};
-function playoff(teams){let s=teams||[],t2=s[2]||s[0],t3=s[3]||t2,t4=s[4]||t3,t5=s[5]||t4,semi1=oneMatch(t2,t5),semi2=oneMatch(t3,t4),final=oneMatch(semi1,semi2);return {winner:final,detail:`準決勝 ${t2} vs ${t5}：${semi1}進出 / ${t3} vs ${t4}：${semi2}進出。決勝：${semi1} vs ${semi2} → ${final} が昇格。`}}
+
+function playoff(teams){
+  const s=teams||[];
+  const contenders=[
+    s[2]&&s[2].name,
+    s[3]&&s[3].name,
+    s[4]&&s[4].name,
+    s[5]&&s[5].name
+  ].filter(Boolean);
+  if(contenders.length<4){
+    const fallback=contenders[0]||(s[0]&&s[0].name)||'';
+    return {winner:fallback,detail:`出場クラブ不足のため ${fallback} が昇格。`};
+  }
+  const [t3,t4,t5,t6]=contenders;
+  const semi1=oneMatch(t3,t6);
+  const semi2=oneMatch(t4,t5);
+  const finalWinner=oneMatch(semi1,semi2);
+  return {
+    winner:finalWinner,
+    detail:`3〜6位PO：準決勝 ${t3} vs ${t6}（${semi1}）、${t4} vs ${t5}（${semi2}）→ 決勝 ${semi1} vs ${semi2} で ${finalWinner} が昇格`
+  };
+}
 function oneMatch(a,b){let ra=ratingFor(a),rb=ratingFor(b);return Math.random()<(ra+3)/(ra+rb+6)?a:b}
 
 function swapTeams(divA,teamA,divB,teamB){
@@ -652,11 +673,16 @@ function endSeason(){
     if(j1.length>=3&&j2.length>=6){
       const p2=playoff(j2);
       const j1down=j1.slice(-3).map(x=>x.name);
-      const j2up=[j2[0].name,j2[1].name,p2.winner];
+      const j2up=[...new Set([j2[0].name,j2[1].name,p2.winner])];
+      while(j2up.length<3&&j2.length>j2up.length){
+        const nextClub=j2.map(x=>x.name).find(name=>!j2up.includes(name));
+        if(!nextClub)break;
+        j2up.push(nextClub);
+      }
       notes.push(`J1優勝：${j1[0].name}。来季アジア大会＆世界大会枠（J1上位3）：${(state.prevJ1Top3||[]).join('、')}。`);
       notes.push(`J1降格：${j1down.join('、')} ／ J2昇格：${j2up.join('、')}`);
-      notes.push(`J2昇格プレーオフ：${p2.detail}`);
-      for(let i=0;i<3;i++){
+      notes.push(`J2 ${p2.detail}。`);
+      for(let i=0;i<Math.min(j1down.length,j2up.length);i++){
         swapTeams('J1',j1down[i],'J2',j2up[i]);
       }
     }
@@ -664,10 +690,15 @@ function endSeason(){
     if(j2.length>=3&&j3.length>=6){
       const p3=playoff(j3);
       const j2down=j2.slice(-3).map(x=>x.name);
-      const j3up=[j3[0].name,j3[1].name,p3.winner];
+      const j3up=[...new Set([j3[0].name,j3[1].name,p3.winner])];
+      while(j3up.length<3&&j3.length>j3up.length){
+        const nextClub=j3.map(x=>x.name).find(name=>!j3up.includes(name));
+        if(!nextClub)break;
+        j3up.push(nextClub);
+      }
       notes.push(`J2降格：${j2down.join('、')} ／ J3昇格：${j3up.join('、')}`);
-      notes.push(`J3昇格プレーオフ：${p3.detail}`);
-      for(let i=0;i<3;i++){
+      notes.push(`J3 ${p3.detail}。`);
+      for(let i=0;i<Math.min(j2down.length,j3up.length);i++){
         swapTeams('J2',j2down[i],'J3',j3up[i]);
       }
     }
