@@ -1,4 +1,4 @@
-<!doctype html>
+  <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
@@ -587,121 +587,159 @@ $('play').onclick=startMatch;$('backHome').onclick=()=>{window.LiveMatchBoard.st
 function playoff(teams){let s=teams||[],t2=s[2]||s[0],t3=s[3]||t2,t4=s[4]||t3,t5=s[5]||t4,semi1=oneMatch(t2,t5),semi2=oneMatch(t3,t4),final=oneMatch(semi1,semi2);return {winner:final,detail:`準決勝 ${t2} vs ${t5}：${semi1}進出 / ${t3} vs ${t4}：${semi2}進出。決勝：${semi1} vs ${semi2} → ${final} が昇格。`}}
 function oneMatch(a,b){let ra=ratingFor(a),rb=ratingFor(b);return Math.random()<(ra+3)/(ra+rb+6)?a:b}
 
-function replaceTeam(division,outName,inName){
-  let arr=divisions[division];
-  if(!arr)return;
-  let idx=arr.indexOf(outName);
-  if(idx>=0)arr[idx]=inName;
-  else if(!arr.includes(inName))arr.push(inName);
-  arr=[...new Set(arr)];
-  divisions[division]=arr;
-  const level=baseSkillForDiv(division);
-  const prevTable=(state.world[division]&&state.world[division].table)||[];
-  const prevMap=new Map(prevTable.map(t=>[t.name,t.skill]));
-  state.world[division]={
-    teams:[...arr],
-    table:arr.map(name=>({
-      name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,
-      skill:prevMap.has(name)?prevMap.get(name):(level+Math.floor(Math.random()*9)-4)
-    })),
-    schedule:makeSchedule(arr),
-    round:0
-  };
+function swapTeams(divA,teamA,divB,teamB){
+  const arrA=divisions[divA];
+  const arrB=divisions[divB];
+  if(!arrA||!arrB||!teamA||!teamB)return false;
+  const idxA=arrA.indexOf(teamA);
+  const idxB=arrB.indexOf(teamB);
+  if(idxA<0||idxB<0)return false;
+
+  arrA[idxA]=teamB;
+  arrB[idxB]=teamA;
+
+  divisions[divA]=[...new Set(arrA)];
+  divisions[divB]=[...new Set(arrB)];
+
+  if(state.club===teamA&&state.div===divA)state.div=divB;
+  else if(state.club===teamB&&state.div===divB)state.div=divA;
+
+  return true;
 }
 
 function endSeason(){
   let notes=[];
   const prevDiv=state.div;
   try{
-    if(state.world['J1']){
-      state.prevJ1Top3=sortedTable('J1').slice(0,3).map(x=>x.name);
+    const snap={};
+    Object.keys(divisions).forEach(d=>{
+      if(state.world[d])snap[d]=sortedTable(d);
+    });
+
+    if(snap['J1']&&snap['J1'].length>=3){
+      state.prevJ1Top3=snap['J1'].slice(0,3).map(x=>x.name);
     }
+
     if(state.div.startsWith('アジア・')){
       notes.push(`${state.div}のシーズンが終了しました。来季もアジアの頂点を目指して戦いましょう！`);
       return;
     }
+
     if(state.div.endsWith('県リーグ')){
-      let county=state.div,pref=county.replace('県リーグ',''),region=prefectureRegion[pref]||'関東',regional2=region+'地域2部';
-      let countyTable=sortedTable(county),regionalTable=sortedTable(regional2);
-      if(countyTable.length&&regionalTable.length){
-        let champion=countyTable[0].name,relegated=regionalTable[regionalTable.length-1].name;
-        replaceTeam(regional2,relegated,champion);
-        replaceTeam(county,champion,relegated);
-        notes.push(`${county}優勝：${champion}。${regional2}への昇格が決定！`);
-        notes.push(`${regional2}最下位：${relegated}。${county}への降格が決定！`);
+      const county=state.div;
+      const pref=county.replace('県リーグ','');
+      const region=prefectureRegion[pref]||'関東';
+      const regional2=region+'地域2部';
+      const cTable=snap[county]||[];
+      const rTable=snap[regional2]||[];
+      if(cTable.length&&rTable.length){
+        const champion=cTable[0].name;
+        const relegated=rTable[rTable.length-1].name;
+        if(swapTeams(regional2,relegated,county,champion)){
+          notes.push(`${county}優勝：${champion} が ${regional2} へ昇格！`);
+          notes.push(`${regional2}最下位：${relegated} が ${county} へ降格！`);
+        }
       }
+      resetWorldForNewSeason();
       return;
     }
-    let j1=sortedTable('J1'),j2=sortedTable('J2'),j3=sortedTable('J3'),jfl=sortedTable('JFL');
-    let p2=playoff(j2),p3=playoff(j3);
-    notes.push(`J1優勝：${j1[0].name}。来季アジア大会＆世界大会枠（J1上位3）：${(state.prevJ1Top3||[]).join('、')}。`);
 
-    let j1down=j1.slice(-3).map(x=>x.name),j2up=[j2[0].name,j2[1].name,p2.winner];
-    notes.push(`J1降格：${j1down.join('、')}。J2昇格：${j2up.join('、')}。`);
-    for(let i=0;i<Math.min(j1down.length,j2up.length);i++){
-      replaceTeam('J1',j1down[i],j2up[i]);
-      replaceTeam('J2',j2up[i],j1down[i]);
-    }
-    notes.push(`J2昇格プレーオフ：${p2.detail}`);
-    notes.push(`J3昇格プレーオフ：${p3.detail}`);
+    const j1=snap['J1']||[];
+    const j2=snap['J2']||[];
+    const j3=snap['J3']||[];
+    const jfl=snap['JFL']||[];
 
-    let j2down=j2.slice(-3).map(x=>x.name),j3up=[j3[0].name,j3[1].name,p3.winner];
-    for(let i=0;i<Math.min(j2down.length,j3up.length);i++){
-      replaceTeam('J2',j2down[i],j3up[i]);
-      replaceTeam('J3',j3up[i],j2down[i]);
+    if(j1.length>=3&&j2.length>=6){
+      const p2=playoff(j2);
+      const j1down=j1.slice(-3).map(x=>x.name);
+      const j2up=[j2[0].name,j2[1].name,p2.winner];
+      notes.push(`J1優勝：${j1[0].name}。来季アジア大会＆世界大会枠（J1上位3）：${(state.prevJ1Top3||[]).join('、')}。`);
+      notes.push(`J1降格：${j1down.join('、')} ／ J2昇格：${j2up.join('、')}`);
+      notes.push(`J2昇格プレーオフ：${p2.detail}`);
+      for(let i=0;i<3;i++){
+        swapTeams('J1',j1down[i],'J2',j2up[i]);
+      }
     }
-    notes.push(`J2降格：${j2down.join('、')}。J3昇格：${j3up.join('、')}。`);
+
+    if(j2.length>=3&&j3.length>=6){
+      const p3=playoff(j3);
+      const j2down=j2.slice(-3).map(x=>x.name);
+      const j3up=[j3[0].name,j3[1].name,p3.winner];
+      notes.push(`J2降格：${j2down.join('、')} ／ J3昇格：${j3up.join('、')}`);
+      notes.push(`J3昇格プレーオフ：${p3.detail}`);
+      for(let i=0;i<3;i++){
+        swapTeams('J2',j2down[i],'J3',j3up[i]);
+      }
+    }
 
     if(j3.length>=2&&jfl.length>=2){
-      let j3down=j3[j3.length-1].name,jflup=jfl[0].name;
-      replaceTeam('J3',j3down,jflup);replaceTeam('JFL',jflup,j3down);
-      let leg1=simulateResult(j3[j3.length-2].name,jfl[1].name);
-      let leg2=simulateResult(jfl[1].name,j3[j3.length-2].name);
-      let aggJ3=leg1[0]+leg2[1],aggJFL=leg1[1]+leg2[0];
-      let relegationWinner=aggJ3>=aggJFL?j3[j3.length-2].name:jfl[1].name;
-      if(relegationWinner===jfl[1].name){
-        replaceTeam('J3',j3[j3.length-2].name,jfl[1].name);
-        replaceTeam('JFL',jfl[1].name,j3[j3.length-2].name);
+      const j3down=j3[j3.length-1].name;
+      const jflup=jfl[0].name;
+      swapTeams('J3',j3down,'JFL',jflup);
+      notes.push(`J3自動降格：${j3down} ／ JFL自動昇格：${jflup}`);
+
+      const j3po=j3[j3.length-2].name;
+      const jflpo=jfl[1].name;
+      const leg1=simulateResult(j3po,jflpo);
+      const leg2=simulateResult(jflpo,j3po);
+      const aggJ3=leg1[0]+leg2[1];
+      const aggJFL=leg1[1]+leg2[0];
+      const winner=aggJ3>=aggJFL?j3po:jflpo;
+      if(winner===jflpo){
+        swapTeams('J3',j3po,'JFL',jflpo);
+        notes.push(`J3・JFL入れ替え戦：${j3po} vs ${jflpo}（合計 ${aggJ3}-${aggJFL}）→ ${jflpo} がJ3昇格、${j3po} がJFL降格！`);
+      }else{
+        notes.push(`J3・JFL入れ替え戦：${j3po} vs ${jflpo}（合計 ${aggJ3}-${aggJFL}）→ ${j3po} がJ3残留。`);
       }
-      notes.push(`J3・JFL入れ替え戦：合計 ${aggJ3}-${aggJFL}。${relegationWinner} がJ3所属。`);
     }
 
-    let regional=[];
+    const regional=[];
     regions.forEach(r=>{
-      let d1=r+'地域1部',d2=r+'地域2部';
-      if(!state.world[d1]||!state.world[d2])return;
-      let a=sortedTable(d1),b=sortedTable(d2);
+      const d1=r+'地域1部';
+      const d2=r+'地域2部';
+      const a=snap[d1]||[];
+      const b=snap[d2]||[];
       if(!a.length||!b.length)return;
       regional.push({r,d1,d2,a,b});
-      let down=a[a.length-1].name,up=b[0].name;
-      replaceTeam(d1,down,up);replaceTeam(d2,up,down);
-      notes.push(`${r}：${d1}最下位 ${down} 降格、${up} 昇格。`);
+      const down=a[a.length-1].name;
+      const up=b[0].name;
+      swapTeams(d1,down,d2,up);
+      notes.push(`${r}：${d1}最下位 ${down} 降格、${d2}優勝 ${up} 昇格。`);
     });
 
-    let national=regional.flatMap(x=>x.a.slice(0,2).map(t=>({name:t.name,region:x.r,skill:t.skill,pts:0,gf:0,ga:0})));
+    const national=regional.flatMap(x=>x.a.slice(0,2).map(t=>({
+      name:t.name,region:x.r,div:x.d1,skill:t.skill,pts:0,gf:0,ga:0
+    })));
     for(let i=0;i<national.length;i++){
       for(let j=i+1;j<national.length;j++){
-        let a=national[i],b=national[j],diff=a.skill-b.skill;
-        let h=Math.max(0,poisson(1.15+diff/24)),g=Math.max(0,poisson(1.05-diff/24));
+        const a=national[i],b=national[j],diff=a.skill-b.skill;
+        const h=Math.max(0,poisson(1.15+diff/24));
+        const g=Math.max(0,poisson(1.05-diff/24));
         a.gf+=h;a.ga+=g;b.gf+=g;b.ga+=h;
-        if(h>g)a.pts+=3;else if(h<g)b.pts+=3;else{a.pts++;b.pts++;}
+        if(h>g)a.pts+=3;
+        else if(h<g)b.pts+=3;
+        else{a.pts++;b.pts++;}
       }
     }
     national.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
-    let top=national.slice(0,2).map(x=>x.name);
-    if(top.length){
-      notes.push(`地域リーグ全国大会：JFL昇格 ${top.join('、')}。`);
-      let jflOut=jfl.slice(-top.length).map(x=>x.name);
-      for(let i=0;i<Math.min(jflOut.length,top.length);i++){
-        replaceTeam('JFL',jflOut[i],top[i]);
+    const top=national.slice(0,2);
+    if(top.length&&jfl.length>=top.length){
+      notes.push(`地域リーグ全国大会：JFL昇格 ${top.map(x=>x.name).join('、')}。`);
+      const jflOut=jfl.slice(-top.length).map(x=>x.name);
+      for(let i=0;i<top.length;i++){
+        swapTeams('JFL',jflOut[i],top[i].div,top[i].name);
       }
     }
+
+    resetWorldForNewSeason();
   }catch(err){
     console.error('endSeason error:',err);
     notes.push('※一部の昇降格処理でエラーが発生しましたが、シーズン終了を完了しました。');
   }finally{
     syncUserClubDivision();
-    if(state.div!==prevDiv)notes.unshift(`🎉 あなたのクラブ（${state.club}）は ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
+    if(state.div!==prevDiv){
+      notes.unshift(`🎉 あなたのクラブ（${state.club}）は ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
+    }
     state.postseason=notes;
     state.seasonDone=true;
     state.news='シーズン終了！「次のシーズンを始める」を押してください。';
