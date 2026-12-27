@@ -44,11 +44,26 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 .live-controls label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .market-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
 .market-item button{padding:7px 12px;white-space:nowrap}
+
+/* チュートリアルモーダル */
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,16,28,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:999}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.modal-step-badge{display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:8px}
+.modal-body{min-height:110px;line-height:1.6;margin:8px 0 14px}
+.modal-body ul{margin:6px 0 0;padding-left:18px}
+.modal-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+
 @media(max-width:600px){main{padding:9px}.card{padding:11px}.score{font-size:30px}.teamscore{gap:5px;font-size:13px}.stats-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body><main>
-<header class="row"><div><div class="muted">FOOTBALL MANAGER SIMULATION</div><h1>⚽ Jリーグ監督キャリア</h1><div class="muted">シーズン自動進行 / 昇降格 / 前季J1トップ3限定・アジア＆世界大会 / 常時移籍市場</div></div><button id="quickSave">セーブ</button></header>
+<header class="row">
+  <div><div class="muted">FOOTBALL MANAGER SIMULATION</div><h1>⚽ Jリーグ監督キャリア</h1><div class="muted">シーズン自動進行 / 昇降格 / 前季J1トップ3限定・アジア＆世界大会 / 常時移籍市場</div></div>
+  <div class="row" style="flex:0 0 auto">
+    <button type="button" id="openTutorial">使い方</button>
+    <button id="quickSave">セーブ</button>
+  </div>
+</header>
 
 <section id="setup" class="card">
 <h2>新しいキャリア</h2>
@@ -158,7 +173,26 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 <button id="worldCupBtn" class="primary wide" style="margin-top:8px">世界大会を進める</button>
 </section>
 <section id="save" class="card hidden"><h2>セーブデータ</h2><button id="saveBtn" class="primary wide">この端末に保存</button><button id="load" class="wide">保存データをロード</button><button id="export" class="wide">データを書き出す</button><textarea id="backup" rows="5" class="wide" placeholder="書き出したデータ／読み込むデータ"></textarea><button id="import" class="wide">データを読み込む</button><p class="muted">端末内保存はブラウザ環境に依存します。機種変更前などは書き出しデータを保管してください。</p></section>
-</section></main>
+</section>
+
+<div id="tutorialModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+  <div class="modal-card">
+    <span id="tutBadge" class="modal-step-badge">STEP 1 / 5</span>
+    <h2 id="tutTitle" style="margin:4px 0 8px">Jリーグ監督キャリアへようこそ</h2>
+    <div id="tutBody" class="modal-body"></div>
+    <label class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer">
+      <input type="checkbox" id="tutDontShow" style="width:auto;padding:0"> 次回から自動で表示しない
+    </label>
+    <div class="modal-footer">
+      <button type="button" id="tutPrev">戻る</button>
+      <div class="row" style="flex:0 0 auto">
+        <button type="button" id="tutClose">閉じる</button>
+        <button type="button" id="tutNext" class="primary">次へ</button>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
 <script>
 const $=id=>document.getElementById(id);
 const styleLabels={balanced:'バランス',attack:'攻撃重視',defend:'守備重視',press:'ハイプレス',counter:'カウンター'};
@@ -749,4 +783,57 @@ function save(){localStorage.setItem('jleagueCareerSaveV6',JSON.stringify({state
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();else alert('先にキャリアを開始してください')};
 $('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV6');if(!d)return alert('保存データがありません');let x=JSON.parse(d);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()};
 $('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{let x=JSON.parse($('backup').value);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()}catch(e){alert('データを読み込めません')}};
+
+/* チュートリアル */
+const tutorialSteps=[
+  {
+    title:'キャリアの始め方',
+    body:'まずはカテゴリーとクラブを選んで「このクラブで開始」を押しましょう。<br>下の「オリジナルクラブ作成」から、自分の名前や本拠地を入れたクラブを追加して遊ぶこともできます。'
+  },
+  {
+    title:'戦術とスタメン編成',
+    body:'「戦術」タブでフォーメーションや戦術スタイルを変更できます。<ul><li>作戦ボードで配置を確認できます</li><li>選手起用で<b>スタメン11人</b>を設定すると試合を開始できます</li><li>「選手」タブの「能力順にスタメン編成」で一括セットも可能です</li></ul>'
+  },
+  {
+    title:'リアルタイム試合進行ボード',
+    body:'「ホーム」の「試合を開始する」を押すとライブ試合が始まります。<ul><li><b>戦術変更</b>：攻撃重視・守備重視などをリアルタイムに反映</li><li><b>選手交代</b>：1試合5人までベンチ選手と交代可能</li><li><b>速度切替</b>：1x / 2x / 4x / 一時停止 / 試合を終了</li></ul>'
+  },
+  {
+    title:'移籍・昇降格・国際大会',
+    body:'「移籍」タブはシーズン中いつでもオープンしており、選手の獲得・売却ができます。<br>シーズン終了時に昇降格・プレーオフが自動処理されます。<ul><li><b>天皇杯</b>：指定節の終了後にホーム画面へ自動出現</li><li><b>アジア大会・世界大会</b>：前シーズンJ1で<b>3位以内</b>に入ったクラブ限定で出場・日程連動</li></ul>'
+  },
+  {
+    title:'セーブとデータ管理',
+    body:'右上の「セーブ」または「セーブ」タブで端末に保存できます。<br>別端末へ移したいときやバックアップを残したいときは「データを書き出す」でテキストを保管してください。'
+  }
+];
+let tutIndex=0;
+function renderTutorial(){
+  const step=tutorialSteps[tutIndex];
+  $('tutBadge').textContent=`STEP ${tutIndex+1} / ${tutorialSteps.length}`;
+  $('tutTitle').textContent=step.title;
+  $('tutBody').innerHTML=step.body;
+  $('tutPrev').disabled=tutIndex===0;
+  $('tutNext').textContent=tutIndex===tutorialSteps.length-1?'始める':'次へ';
+  $('tutDontShow').checked=localStorage.getItem('jleagueTutSkip')==='1';
+}
+function openTutorial(reset=true){
+  if(reset)tutIndex=0;
+  renderTutorial();
+  $('tutorialModal').classList.remove('hidden');
+}
+function closeTutorial(){
+  if($('tutDontShow').checked)localStorage.setItem('jleagueTutSkip','1');
+  else localStorage.removeItem('jleagueTutSkip');
+  $('tutorialModal').classList.add('hidden');
+}
+$('openTutorial').onclick=()=>openTutorial(true);
+$('tutClose').onclick=closeTutorial;
+$('tutPrev').onclick=()=>{if(tutIndex>0){tutIndex--;renderTutorial();}};
+$('tutNext').onclick=()=>{
+  if(tutIndex<tutorialSteps.length-1){tutIndex++;renderTutorial();}
+  else closeTutorial();
+};
+$('tutorialModal').onclick=e=>{if(e.target===$('tutorialModal'))closeTutorial();};
+if(localStorage.getItem('jleagueTutSkip')!=='1')openTutorial(true);
 </script></body></html>
