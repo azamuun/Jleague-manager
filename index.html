@@ -6,19 +6,26 @@
 <meta name="theme-color" content="#101827">
 <title>Jリーグ監督キャリア — シーズン＆リアルタイム試合エンジン</title>
 <style>
-:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#35465c;--txt:#f3f6fb;--muted:#a9b6c8;--accent:#26865d;--gold:#d7ad52}
+:root{color-scheme:dark;--bg:#101827;--panel:#1b293b;--line:#35465c;--txt:#f3f6fb;--muted:#a9b6c8;--accent:#26865d;--gold:#d7ad52;--danger:#dc2626}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,sans-serif}main{max-width:1050px;margin:auto;padding:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
 h1{font-size:23px;margin:5px 0}h2{font-size:19px;margin:3px 0 12px}h3{font-size:16px;margin:12px 0 8px}
-button,select,input{font:inherit;color:var(--txt);background:#24364b;border:1px solid var(--line);border-radius:9px;padding:10px}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);border:0;font-weight:700}.wide{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}
+button,select,input{font:inherit;color:var(--txt);background:#24364b;border:1px solid var(--line);border-radius:9px;padding:10px}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);border:0;font-weight:700}button.danger{background:var(--danger);border:0;font-weight:700}.wide{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}
 .tabs{display:flex;gap:6px;overflow:auto;padding:3px 0}.tabs button{white-space:nowrap}.tabs button.active{background:var(--accent)}
-.stat{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.stat{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
 table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-weight:600}
 .table-wrap{overflow-x:auto}.pitch{background:linear-gradient(90deg,#17543c,#28794d);border:2px solid #b8e0c6;border-radius:12px;padding:14px;text-align:center}
 .score{font-size:38px;font-weight:800;letter-spacing:3px}.teamscore{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}.teamscore strong:last-child{text-align:right}
 .match-clock{font-size:28px;font-weight:800;color:#f7d77c}.event-log{max-height:260px;overflow:auto}.event{padding:7px 4px;border-bottom:1px solid #ffffff18;font-size:14px}.event.goal{color:#f7d77c;font-weight:700}.event.break{color:#8ec8ff;font-weight:700}.event.tactic{color:#a5f3fc;font-weight:600}.final-result{background:#174f3b;border:2px solid #f4d06f;color:#ffe08a;border-radius:10px;padding:12px;text-align:center;font-weight:800;font-size:18px;margin-bottom:12px}.lineup-row{display:grid;grid-template-columns:1fr 145px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.lineup-row select{width:100%;padding:7px}
 .pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 9px;font-size:12px;color:var(--muted);margin:2px}
 .notice{background:#24364b;border-radius:9px;padding:10px;margin:8px 0}.gold{color:var(--gold)}
+
+/* 契約・オファーカード */
+.contract-bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.contract-bar b{color:var(--txt)}
+.offer-card{background:#24364b;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.offer-card .info{flex:1;min-width:180px}
+.expiring{color:#fde047;font-weight:700}
 
 /* 0.5刻みスター表示 */
 .rating-stars{display:inline-grid;grid-auto-flow:column;gap:2px;align-items:center;vertical-align:middle;line-height:1}
@@ -45,11 +52,13 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 .market-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;flex-wrap:wrap}
 .market-item button{padding:7px 12px;white-space:nowrap}
 
-/* チュートリアルモーダル */
-.modal-backdrop{position:fixed;inset:0;background:rgba(10,16,28,.78);display:flex;align-items:center;justify-content:center;padding:16px;z-index:999}
-.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.55)}
+/* モーダル共通 */
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,16,28,.82);display:flex;align-items:center;justify-content:center;padding:16px;z-index:999}
+.modal-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:540px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.55);max-height:90vh;overflow-y:auto}
 .modal-step-badge{display:inline-block;background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-bottom:8px}
-.modal-body{min-height:110px;line-height:1.6;margin:8px 0 14px}
+.modal-step-badge.danger{background:var(--danger)}
+.modal-step-badge.gold{background:var(--gold);color:#101827}
+.modal-body{min-height:90px;line-height:1.6;margin:8px 0 14px}
 .modal-body ul{margin:6px 0 0;padding-left:18px}
 .modal-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 
@@ -58,7 +67,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 </head>
 <body><main>
 <header class="row">
-  <div><div class="muted">FOOTBALL MANAGER SIMULATION</div><h1>⚽ Jリーグ監督キャリア</h1><div class="muted">シーズン自動進行 / 昇降格＆ライブPO / 前季J1トップ3限定・アジア＆世界大会 / 常時移籍市場</div></div>
+  <div><div class="muted">FOOTBALL MANAGER SIMULATION</div><h1>⚽ Jリーグ監督キャリア</h1><div class="muted">昇降格＆ライブPO / 監督＆選手契約更新 / 解任・オファー / 前季J1トップ3限定・アジア＆世界大会</div></div>
   <div class="row" style="flex:0 0 auto">
     <button type="button" id="openTutorial">使い方</button>
     <button id="quickSave">セーブ</button>
@@ -78,8 +87,11 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 </section>
 
 <section id="game" class="hidden">
-<div class="card"><div class="row"><div><div class="muted" id="divisionLabel"></div><h2 id="clubName"></h2><span id="seasonLabel" class="pill"></span></div><div style="text-align:right"><div class="muted">順位</div><b id="rank">—</b></div></div>
-<div class="row"><div>勝点 <b id="pts">0</b></div><div>試合 <b id="played">0</b></div><div>資金 <b id="money">5.0億</b></div></div></div>
+<div class="card">
+  <div class="row"><div><div class="muted" id="divisionLabel"></div><h2 id="clubName"></h2><span id="seasonLabel" class="pill"></span></div><div style="text-align:right"><div class="muted">順位</div><b id="rank">—</b></div></div>
+  <div class="row"><div>勝点 <b id="pts">0</b></div><div>試合 <b id="played">0</b></div><div>資金 <b id="money">5.0億</b></div></div>
+  <div class="contract-bar" id="contractBar"></div>
+</div>
 <nav class="tabs" id="tabs">
 <button class="active" data-tab="home">ホーム</button><button data-tab="squad">選手</button><button data-tab="market">移籍</button><button data-tab="tactics">戦術</button><button data-tab="table">順位表</button><button data-tab="schedule">日程・結果</button><button data-tab="postseason">昇降格</button><button data-tab="cups">カップ戦</button><button data-tab="save">セーブ</button>
 </nav>
@@ -149,7 +161,13 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
   </div>
   <h3>試合経過</h3><div id="eventLog" class="event-log"></div>
 </section>
-<section id="squad" class="card hidden"><h2>選手一覧</h2><div id="squadList"></div><button id="auto" class="wide">能力順にスタメン編成</button></section>
+<section id="squad" class="card hidden">
+  <h2>選手一覧・契約管理</h2>
+  <p class="muted">シーズン終了時に契約残り年数が1年減り、0年になると自由移籍（退団）となります。また、合計年俸が資金から支払われます。</p>
+  <div id="squadSummary" class="notice"></div>
+  <div id="squadList"></div>
+  <button id="auto" class="wide" style="margin-top:10px">能力順にスタメン編成</button>
+</section>
 <section id="market" class="card hidden">
   <h2>移籍市場（常時オープン）</h2>
   <div class="row">
@@ -182,6 +200,18 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 <section id="save" class="card hidden"><h2>セーブデータ</h2><button id="saveBtn" class="primary wide">この端末に保存</button><button id="load" class="wide">保存データをロード</button><button id="export" class="wide">データを書き出す</button><textarea id="backup" rows="5" class="wide" placeholder="書き出したデータ／読み込むデータ"></textarea><button id="import" class="wide">データを読み込む</button><p class="muted">端末内保存はブラウザ環境に依存します。機種変更前などは書き出しデータを保管してください。</p></section>
 </section>
 
+<!-- 解任・再就職 / 契約更新モーダル -->
+<div id="careerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <span id="careerBadge" class="modal-step-badge">契約更新</span>
+    <h2 id="careerTitle" style="margin:4px 0 8px"></h2>
+    <div id="careerBody" class="modal-body"></div>
+    <div id="careerOffers"></div>
+    <div class="modal-footer" id="careerFooter"></div>
+  </div>
+</div>
+
+<!-- チュートリアルモーダル -->
 <div id="tutorialModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
   <div class="modal-card">
     <span id="tutBadge" class="modal-step-badge">STEP 1 / 5</span>
@@ -292,6 +322,9 @@ function formatMoney(m){return m<1?Math.round(m*10000)+'万':m.toFixed(1).replac
 function baseSkillForDiv(d){if(d==='アジア・中東1部')return 84;if(d==='アジア・東アジア1部')return 80;if(d==='アジア・東南アジア1部')return 74;if(d==='J1')return 78;if(d==='J2')return 68;if(d==='J3')return 61;if(d==='JFL')return 51;if(d.endsWith('1部'))return 48;if(d.endsWith('2部'))return 45;return 42;}
 function scoreToStars(score){if(score>=85)return 5;if(score>=76)return 4.5;if(score>=70)return 4;if(score>=66)return 3.5;if(score>=61)return 3;if(score>=57)return 2.5;if(score>=51)return 2;if(score>=46)return 1.5;return 1;}
 
+function calcPlayerWage(rate){return Math.max(0.01,Math.round(((rate-38)*(rate-38))/5200*100)/100);}
+function calcRenewFee(p){return Math.max(0.02,Math.round((p.wage||calcPlayerWage(p.rate))*2.2*100)/100);}
+
 function starDisplay(score){
   const s=scoreToStars(score);
   let out='<span class="rating-stars" aria-label="'+s+'点">';
@@ -306,6 +339,42 @@ function playerStars(score){return scoreToStars(score)}
 
 let state=null,live=null;
 
+function calcTargetRank(div,club,world){
+  const l=world&&world[div];
+  if(!l||!l.table||!l.table.length)return 10;
+  const sorted=[...l.table].sort((a,b)=>b.skill-a.skill);
+  const idx=sorted.findIndex(x=>x.name===club);
+  const expected=idx>=0?idx+1:Math.ceil(l.table.length/2);
+  return Math.max(2,Math.min(l.table.length-2,expected+2));
+}
+function calcSalary(div){
+  if(div==='J1')return 0.6;
+  if(div.startsWith('アジア・'))return 0.7;
+  if(div==='J2')return 0.25;
+  if(div==='J3')return 0.1;
+  return 0.05;
+}
+function makeContract(div,club,world,years=2){
+  return {
+    yearsLeft:years,
+    salary:calcSalary(div),
+    targetRank:calcTargetRank(div,club,world),
+    pendingAction:null, // 'sacked' | 'renew' | null
+    sackedReason:'',
+    offers:[]
+  };
+}
+function pickRandomOffers(excludeClub){
+  const pool=[];
+  Object.keys(divisions).forEach(d=>{
+    if(d.endsWith('県リーグ'))return;
+    (divisions[d]||[]).forEach(name=>{
+      if(name!==excludeClub)pool.push({div:d,name});
+    });
+  });
+  return shuffle(pool).slice(0,3);
+}
+
 function isQualifiedForIntl(){
   return Boolean(state && state.div==='J1' && Array.isArray(state.prevJ1Top3) && state.prevJ1Top3.includes(state.club));
 }
@@ -317,7 +386,25 @@ function syncUserClubDivision(){
   if(found)state.div=found[0];
 }
 
-function ensureRosterIds(){if(!state||!state.roster)return;state.roster.forEach((p,i)=>{if(p.id===undefined)p.id='p_'+i});if(!state.lineup)state.lineup={};const usingIds=state.roster.some(p=>state.lineup[p.id]);if(!usingIds){const next={};state.roster.forEach((p,i)=>{next[p.id]=state.lineup[p.name]||(i<11?'starter':i<18?'bench':'outside')});state.lineup=next;}if(state.roster.filter(p=>(state.lineup[p.id]||'outside')==='starter').length===0)state.roster.forEach((p,i)=>{state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside'});}
+function ensureRosterIds(){
+  if(!state||!state.roster)return;
+  state.roster.forEach((p,i)=>{
+    if(p.id===undefined)p.id='p_'+i;
+    if(p.contract===undefined)p.contract=1+(i%3);
+    if(p.wage===undefined)p.wage=calcPlayerWage(p.rate);
+  });
+  if(!state.lineup)state.lineup={};
+  const usingIds=state.roster.some(p=>state.lineup[p.id]);
+  if(!usingIds){
+    const next={};
+    state.roster.forEach((p,i)=>{next[p.id]=state.lineup[p.name]||(i<11?'starter':i<18?'bench':'outside')});
+    state.lineup=next;
+  }
+  if(state.roster.filter(p=>(state.lineup[p.id]||'outside')==='starter').length===0){
+    state.roster.forEach((p,i)=>{state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside'});
+  }
+}
+
 function fill(){let opts=Object.keys(divisions);$('division').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');$('customDiv').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');updateClubs()}
 function updateClubs(){$('club').innerHTML=(divisions[$('division').value]||[]).map(x=>`<option>${x}</option>`).join('')}
 $('division').onchange=updateClubs;fill();
@@ -371,32 +458,75 @@ function generateMarketPool(baseRate){
     return {
       id:'m_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,5),
       name:randomPlayerName(isForeign?1:0),
-      pos,age:18+Math.floor(Math.random()*15),rate,price
+      pos,age:18+Math.floor(Math.random()*15),rate,price,
+      wage:calcPlayerWage(rate)
+    };
+  });
+}
+
+function generateRoster(d){
+  const baseRate=baseSkillForDiv(d);
+  const fChance=d.startsWith('アジア・')?0.35:d==='J1'?0.2:d==='J2'?0.12:0.05;
+  return Array.from({length:22},(_,i)=>{
+    const rate=Math.max(40,Math.min(92,baseRate+((i*9)%11)-5));
+    return {
+      id:'p_'+Date.now()+'_'+i,
+      name:randomPlayerName(fChance),
+      pos:['GK','DF','DF','DF','DF','MF','MF','MF','MF','FW','FW'][i%11],
+      age:18+(i*7%16),
+      rate,
+      stamina:100,
+      contract:1+(i%3),
+      wage:calcPlayerWage(rate)
     };
   });
 }
 
 function begin(d,n){
   let world=seedWorld(),baseRate=baseSkillForDiv(d);
-  const fChance=d.startsWith('アジア・')?0.35:d==='J1'?0.2:d==='J2'?0.12:0.05;
   const totalRounds=(world[d]&&world[d].schedule.length)||10;
   const prevJ1Top3=[];
   state={
     season:1,div:d,club:n,world,prevJ1Top3,
-    roster:Array.from({length:22},(_,i)=>({
-      id:'p_'+i,
-      name:randomPlayerName(fChance),
-      pos:['GK','DF','DF','DF','DF','MF','MF','MF','MF','FW','FW'][i%11],
-      age:18+(i*7%16),
-      rate:Math.max(40,Math.min(92,baseRate+((i*9)%11)-5)),
-      stamina:100
-    })),
+    contract:makeContract(d,n,world,2),
+    roster:generateRoster(d),
     market:generateMarketPool(baseRate),
-    money:initialMoney(d),formation:'4-4-2',style:'balanced',cup:0,cupFixtures:makeCupFixtures(n),intlFixtures:makeInternationalFixtures(n,totalRounds,d,prevJ1Top3),lineup:{},history:[],news:'監督に就任しました。',postseason:[],seasonDone:false,playoff:null,acl:null,worldCup:null,lastCupWinner:null
+    money:initialMoney(d),formation:'4-4-2',style:'balanced',cup:0,cupFixtures:makeCupFixtures(n),intlFixtures:makeInternationalFixtures(n,totalRounds,d,prevJ1Top3),lineup:{},history:[],news:'監督に就任しました。契約期間2年、目標順位以内で続投を目指しましょう。',postseason:[],seasonDone:false,playoff:null,acl:null,worldCup:null,lastCupWinner:null
   };
   state.roster.forEach((p,i)=>state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside');
   $('setup').classList.add('hidden');$('game').classList.remove('hidden');render()
 }
+
+function switchClub(newDiv,newClub){
+  window.LiveMatchBoard.stop();
+  $('live').classList.add('hidden');
+  resetWorldForNewSeason();
+  state.season++;
+  state.div=newDiv;
+  state.club=newClub;
+  state.money=initialMoney(newDiv);
+  state.roster=generateRoster(newDiv);
+  state.lineup={};
+  state.roster.forEach((p,i)=>state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside');
+  state.market=generateMarketPool(baseSkillForDiv(newDiv));
+  state.seasonDone=false;
+  state.playoff=null;
+  state.postseason=[];
+  state.lastResult=null;
+  state.lastCupWinner=null;
+  state.cup=0;
+  state.acl=null;
+  state.worldCup=null;
+  state.cupFixtures=makeCupFixtures(newClub);
+  const totalRounds=(state.world[newDiv]&&state.world[newDiv].schedule.length)||10;
+  state.intlFixtures=makeInternationalFixtures(newClub,totalRounds,newDiv,state.prevJ1Top3);
+  state.contract=makeContract(newDiv,newClub,state.world,2);
+  state.news=`${newClub}（${newDiv}）の監督に就任しました！契約期間2年、目標は${state.contract.targetRank}位以内です。`;
+  $('careerModal').classList.add('hidden');
+  render();
+  document.querySelector('[data-tab="home"]').click();
+}
+
 $('start').onclick=()=>begin($('division').value,$('club').value);
 function league(){syncUserClubDivision();return state.world[state.div]}
 function sortedTable(d){return [...state.world[d].table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,'ja'))}
@@ -418,21 +548,106 @@ function currentMatch(){
 
 function render(){
   if(!state)return;ensureRosterIds();syncUserClubDivision();
+  if(!state.contract)state.contract=makeContract(state.div,state.club,state.world,2);
   if(!Array.isArray(state.prevJ1Top3))state.prevJ1Top3=[];
   if(!state.market||!state.market.length)state.market=generateMarketPool(baseSkillForDiv(state.div));
   if(!isQualifiedForIntl())state.intlFixtures=[];
   $('divisionLabel').textContent=state.div;$('clubName').textContent=state.club;$('seasonLabel').textContent='シーズン '+state.season;
   $('pts').textContent=(league().table.find(x=>x.name===state.club)||{}).pts||0;$('played').textContent=league().round;$('money').textContent=formatMoney(state.money);$('rank').textContent=league().round?userRank()+'位':'—';
+  $('contractBar').innerHTML=`<span>契約残り: <b>${state.contract.yearsLeft}年</b></span><span>目標順位: <b>${state.contract.targetRank}位以内</b></span><span>年俸: <b>${formatMoney(state.contract.salary)}</b></span>`;
   let m=currentMatch();
   const matchSub=m?(m.competition==='昇格プレーオフ'?m.roundLabel:m.competition==='天皇杯'?`天皇杯・${m.cupRound}回戦`:(m.competition==='アジア大会'||m.competition==='世界大会')?`${m.roundLabel}（前季J1トップ3枠）`:`第${league().round+1}節・${state.div}`):'';
   $('nextMatch').innerHTML=state.seasonDone?'<div class="notice">シーズン終了。昇降格処理が完了しました。「次のシーズンを始める」から次シーズンへ進めます。</div>':m?`<div class="pitch"><b>${m.home}</b><div>${starDisplay(ratingFor(m.home))} <small>${teamStars(ratingFor(m.home))}/5</small></div><div style="font-size:22px;margin:8px">VS</div><b>${m.away}</b><div>${starDisplay(ratingFor(m.away))} <small>${teamStars(ratingFor(m.away))}/5</small></div><div class="muted">${matchSub} / ${m.home===state.club?'ホーム':'アウェイ'}</div></div>`:'次節の試合はありません';
-  $('play').disabled=state.seasonDone||!m;$('nextSeasonHome').classList.toggle('hidden',!state.seasonDone);$('news').textContent=state.news;
+  $('play').disabled=state.seasonDone||!m;
+  const nsBtn=$('nextSeasonHome');
+  nsBtn.classList.toggle('hidden',!state.seasonDone);
+  if(state.contract.pendingAction==='sacked')nsBtn.textContent='オファーを確認して次のクラブへ';
+  else if(state.contract.pendingAction==='renew')nsBtn.textContent='契約更新／オファーを確認する';
+  else nsBtn.textContent='次のシーズンを始める';
+  $('news').textContent=state.news;
   let ownSkill=ratingFor(state.club);
   $('clubRating').innerHTML=`<div class="rating-card"><div class="muted">クラブ総合評価</div><div class="rating-label">${starDisplay(ownSkill)}<b>${teamStars(ownSkill)}/5</b></div><small class="muted">チーム能力 ${ownSkill}</small></div>`;
-  $('squadList').innerHTML=state.roster.map((p,i)=>`<div class="stat"><span>${i+1}. ${p.pos} ${p.name} <small class="muted">${p.age}歳 / 体力 ${p.stamina}</small><small class="player-rating">${starDisplay(p.rate)} <span class="muted">能力 ${p.rate}・${playerStars(p.rate)}/5</span></small></span><b>${p.rate}</b></div>`).join('');
+  renderSquad();
   renderMarket();
   $('cupStatus').innerHTML=renderCupStatus();$('formation').value=state.formation;$('style').value=state.style;
   renderLineupEditor();renderTacticsBoard();renderTable();renderSchedule();renderPostseason();renderACL();renderWorldCup();
+}
+
+function renderSquad(){
+  const totalWage=state.roster.reduce((sum,p)=>sum+(p.wage||calcPlayerWage(p.rate)),0);
+  const expiringCount=state.roster.filter(p=>p.contract<=1).length;
+  $('squadSummary').innerHTML=`登録人数: <b>${state.roster.length}人</b> ／ 年俸合計: <b>${formatMoney(totalWage)}</b> ／ 契約残り1年: <b class="${expiringCount?'expiring':''}">${expiringCount}人</b>`;
+  $('squadList').innerHTML=state.roster.map((p,i)=>{
+    const fee=calcRenewFee(p);
+    const expCls=p.contract<=1?'expiring':'';
+    return `<div class="stat">
+      <span>${i+1}. ${p.pos} ${p.name} <small class="muted">${p.age}歳 / 体力 ${p.stamina}</small><br>
+        <small class="player-rating">${starDisplay(p.rate)} <span class="muted">能力 ${p.rate}・${playerStars(p.rate)}/5</span></small>
+        <small class="muted">年俸 ${formatMoney(p.wage)} ／ <span class="${expCls}">契約残り ${p.contract}年</span></small>
+      </span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" data-renew="${p.id}" ${state.money<fee?'disabled':''}>+2年更新 (${formatMoney(fee)})</button>
+        <b>${p.rate}</b>
+      </div>
+    </div>`;
+  }).join('');
+  $('squadList').querySelectorAll('button[data-renew]').forEach(btn=>{
+    btn.onclick=()=>{
+      const p=state.roster.find(x=>x.id===btn.dataset.renew);
+      if(!p)return;
+      const fee=calcRenewFee(p);
+      if(state.money<fee)return alert('契約更新の資金が足りません。');
+      state.money-=fee;
+      p.contract+=2;
+      state.news=`契約更新：${p.name}と+2年契約を結びました（残り${p.contract}年／契約金${formatMoney(fee)}）。`;
+      render();
+    };
+  });
+}
+
+function openCareerModal(){
+  const c=state.contract;
+  if(!c||!c.pendingAction)return;
+  const offersBox=$('careerOffers');
+  const footer=$('careerFooter');
+  if(!c.offers||!c.offers.length)c.offers=pickRandomOffers(state.club);
+
+  if(c.pendingAction==='sacked'){
+    $('careerBadge').className='modal-step-badge danger';
+    $('careerBadge').textContent='解任通知';
+    $('careerTitle').textContent=`${state.club}から解任されました`;
+    $('careerBody').innerHTML=`<p>${c.sackedReason}</p><p class="muted">次の就職先として、以下のランダムな3クラブからオファーが届いています。1つ選んで再スタートしてください。</p>`;
+    offersBox.innerHTML=c.offers.map((o,i)=>`
+      <div class="offer-card">
+        <div class="info"><b>${o.name}</b><br><span class="muted">${o.div} ／ 予想資金 ${formatMoney(initialMoney(o.div))}</span></div>
+        <button type="button" class="primary" data-offer="${i}">就任する</button>
+      </div>`).join('');
+    footer.innerHTML='<span class="muted">※通算シーズン数は引き継がれます</span>';
+  }else if(c.pendingAction==='renew'){
+    $('careerBadge').className='modal-step-badge gold';
+    $('careerBadge').textContent='契約満了・更新オファー';
+    $('careerTitle').textContent=`${state.club}から契約更新の提示`;
+    $('careerBody').innerHTML=`<p>契約期間が終了しました。クラブはあなたの手腕を評価し、<strong>2年契約（年俸${formatMoney(calcSalary(state.div))}）</strong>での更新を希望しています。</p><p class="muted">このまま続投するか、他クラブのオファーを受けるか選んでください。</p>`;
+    offersBox.innerHTML=c.offers.map((o,i)=>`
+      <div class="offer-card">
+        <div class="info"><b>${o.name}</b><br><span class="muted">${o.div} ／ 予想資金 ${formatMoney(initialMoney(o.div))}</span></div>
+        <button type="button" data-offer="${i}">移籍して就任</button>
+      </div>`).join('');
+    footer.innerHTML=`<button type="button" id="acceptRenew" class="primary wide">${state.club}と契約を更新して続投</button>`;
+    $('acceptRenew').onclick=()=>{
+      state.contract=makeContract(state.div,state.club,state.world,2);
+      state.contract.pendingAction=null;
+      $('careerModal').classList.add('hidden');
+      startNextSeason(true);
+    };
+  }
+  offersBox.querySelectorAll('button[data-offer]').forEach(btn=>{
+    btn.onclick=()=>{
+      const o=c.offers[Number(btn.dataset.offer)];
+      if(o)switchClub(o.div,o.name);
+    };
+  });
+  $('careerModal').classList.remove('hidden');
 }
 
 function renderMarket(){
@@ -440,7 +655,7 @@ function renderMarket(){
   const list=(state.market||[]).filter(p=>posFilter==='ALL'||p.pos===posFilter);
   $('marketList').innerHTML=list.length?list.map(p=>`
     <div class="market-item">
-      <div><b>${p.pos} ${p.name}</b> <span class="muted">${p.age}歳</span><br>${starDisplay(p.rate)} <span class="muted">能力 ${p.rate}・${playerStars(p.rate)}/5</span></div>
+      <div><b>${p.pos} ${p.name}</b> <span class="muted">${p.age}歳 ／ 年俸 ${formatMoney(p.wage||calcPlayerWage(p.rate))}</span><br>${starDisplay(p.rate)} <span class="muted">能力 ${p.rate}・${playerStars(p.rate)}/5</span></div>
       <div><b>移籍金 ${formatMoney(p.price)}</b> <button type="button" class="primary" data-buy="${p.id}" ${state.money<p.price?'disabled':''}>獲得</button></div>
     </div>`).join(''):'<div class="muted">該当ポジションの選手はいません。</div>';
   $('marketList').querySelectorAll('button[data-buy]').forEach(btn=>{
@@ -450,18 +665,22 @@ function renderMarket(){
       const p=state.market[idx];
       if(state.money<p.price)return alert('資金が足りません。');
       state.money-=p.price;
-      const newPlayer={id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),name:p.name,pos:p.pos,age:p.age,rate:p.rate,stamina:100};
+      const newPlayer={
+        id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),
+        name:p.name,pos:p.pos,age:p.age,rate:p.rate,stamina:100,
+        contract:3,wage:p.wage||calcPlayerWage(p.rate)
+      };
       state.roster.push(newPlayer);
       state.lineup[newPlayer.id]='bench';
       state.market.splice(idx,1);
-      state.news=`移籍成立：${p.pos} ${p.name}（能力${p.rate}）を${formatMoney(p.price)}で獲得しました。`;
+      state.news=`移籍成立：${p.pos} ${p.name}（能力${p.rate}）を${formatMoney(p.price)}で獲得しました（3年契約）。`;
       render();
     };
   });
 
   $('sellList').innerHTML=state.roster.map((p,i)=>{
     const sellPrice=Math.max(0.03,Math.round(((p.rate-40)*(p.rate-40))/420*100)/100);
-    return `<div class="market-item"><div><b>${p.pos} ${p.name}</b> <span class="muted">能力 ${p.rate}</span></div><div><span class="muted">売却額 ${formatMoney(sellPrice)}</span> <button type="button" data-sell="${i}" ${state.roster.length<=14?'disabled':''}>放出</button></div></div>`;
+    return `<div class="market-item"><div><b>${p.pos} ${p.name}</b> <span class="muted">能力 ${p.rate} ／ 残り${p.contract}年</span></div><div><span class="muted">売却額 ${formatMoney(sellPrice)}</span> <button type="button" data-sell="${i}" ${state.roster.length<=14?'disabled':''}>放出</button></div></div>`;
   }).join('');
   $('sellList').querySelectorAll('button[data-sell]').forEach(btn=>{
     btn.onclick=()=>{
@@ -485,7 +704,7 @@ function renderTacticsBoard(){let box=$('tacticsBoard');if(!box||!state)return;e
 function renderCupStatus(){let fs=state.cupFixtures||[],won=fs.filter(m=>m.played&&(m.home===state.club?m.homeGoals>m.awayGoals:m.awayGoals>m.homeGoals)).length,loss=fs.some(m=>m.played&&(m.home===state.club?m.homeGoals<m.awayGoals:m.awayGoals<m.homeGoals));return `<div class="notice">カップ戦：${loss?'敗退':won===6?'優勝':`${won} / 6回戦勝ち抜き`}</div>`+fs.map(m=>`<div class="stat"><span>${m.cupRound}回戦</span><b>${m.played?m.homeGoals+' - '+m.awayGoals:(league().round>=m.afterRound?'次のカップ戦':'第'+m.afterRound+'節終了後')}</b></div>`).join('')}
 function renderTable(){let rows=sortedTable(state.div);$('standings').innerHTML='<table><tr><th>位</th><th>クラブ</th><th>能力</th><th>試</th><th>勝</th><th>分</th><th>負</th><th>得失</th><th>勝点</th></tr>'+rows.map((x,i)=>`<tr ${x.name===state.club?'style="background:#ffffff12;font-weight:bold"':''}><td>${i+1}</td><td>${x.name}</td><td>${starDisplay(x.skill)} ${teamStars(x.skill)}/5</td><td>${x.played}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td>${x.gf-x.ga}</td><td>${x.pts}</td></tr>`).join('')+'</table>'}
 function renderSchedule(){let l=league(),html='';l.schedule.forEach((games,i)=>{html+=`<details ${i===l.round?'open':''}><summary>リーグ 第${i+1}節 ${i<l.round?'（終了）':i===l.round?'（次節）':''}</summary>`;games.forEach(m=>{html+=`<div class="stat"><span>${m.home} - ${m.away}</span><b>${m.played?m.homeGoals+' - '+m.awayGoals:'未実施'}</b></div>`});(state.cupFixtures||[]).filter(m=>m.afterRound===i+1).forEach(m=>{html+=`<div class="stat"><span>🏆 ${m.cupRound}回戦：${m.home} - ${m.away}</span><b>${m.played?m.homeGoals+' - '+m.awayGoals:'カップ戦予定'}</b></div>`});if(isQualifiedForIntl()){(state.intlFixtures||[]).filter(m=>m.afterRound===i+1).forEach(m=>{const icon=m.competition==='世界大会'?'🌍':'🌏';html+=`<div class="stat"><span>${icon} ${m.roundLabel}：${m.home} - ${m.away}</span><b>${m.played?m.homeGoals+' - '+m.awayGoals:'国際大会予定'}</b></div>`});}html+='</details>';});html+=`<details><summary>県リーグ一覧（全47都道府県）</summary><div class="muted">各県6クラブ・ホーム＆アウェイ方式。県リーグは独立カテゴリーとしてプレイできます。</div>${prefectures.map(pref=>`<div class="stat"><span>${pref}県リーグ</span><b>${(divisions[pref+'県リーグ']||[]).length}クラブ</b></div>`).join('')}</details>`;$('scheduleList').innerHTML=html;}
-function renderPostseason(){let content=state.postseason.length?state.postseason.map(x=>`<div class="notice">${x}</div>`).join(''):'<p class="muted">シーズン終了時にプレーオフ・昇降格を自動処理します。</p>';$('postseasonInfo').innerHTML=content+(state.seasonDone?'<button id="nextSeason" class="primary wide">次のシーズンを始める</button>':'');}
+function renderPostseason(){let content=state.postseason.length?state.postseason.map(x=>`<div class="notice">${x}</div>`).join(''):'<p class="muted">シーズン終了時にプレーオフ・昇降格を自動処理します。</p>';const btnLabel=state.contract&&state.contract.pendingAction==='sacked'?'オファーを確認して次のクラブへ':state.contract&&state.contract.pendingAction==='renew'?'契約更新／オファーを確認する':'次のシーズンを始める';$('postseasonInfo').innerHTML=content+(state.seasonDone?`<button id="nextSeason" class="primary wide">${btnLabel}</button>`:'');}
 function ratingFor(name){for(const l of Object.values(state.world)){let t=l.table.find(x=>x.name===name);if(t)return t.skill}for(const list of Object.values(continentalGuests)){let g=list.find(x=>x.name===name);if(g)return g.skill}return 50;}
 function simulateResult(home,away,homeBoost=0){let h=ratingFor(home)+homeBoost+4,a=ratingFor(away),hg=poisson(Math.max(.3,(h-a+9)/18)),ag=poisson(Math.max(.25,(a-h+9)/19));return [Math.min(6,hg),Math.min(6,ag)]}
 function poisson(lambda){let L=Math.exp(-Math.max(.05,Math.min(3,lambda))),k=0,p=1;do{k++;p*=Math.random()}while(p>L&&k<8);return k-1}
@@ -688,9 +907,21 @@ function swapTeams(divA,teamA,divB,teamB){
   return true;
 }
 
+function divTier(d){
+  if(d==='J1')return 1;
+  if(d==='J2')return 2;
+  if(d==='J3')return 3;
+  if(d==='JFL')return 4;
+  if(d.endsWith('1部'))return 5;
+  if(d.endsWith('2部'))return 6;
+  return 7;
+}
+
 function endSeason(forcedPoWinner=null){
   let notes=[];
   const prevDiv=state.div;
+  const preRank=userRank();
+  const teamCount=(league()&&league().table.length)||20;
   try{
     const snap={};
     Object.keys(divisions).forEach(d=>{
@@ -832,12 +1063,33 @@ function endSeason(forcedPoWinner=null){
     notes.push('※一部の昇降格処理でエラーが発生しましたが、シーズン終了を完了しました。');
   }finally{
     syncUserClubDivision();
+    const relegated=!prevDiv.startsWith('アジア・')&&divTier(state.div)>divTier(prevDiv);
     if(state.div!==prevDiv){
-      notes.unshift(`🎉 あなたのクラブ（${state.club}）は ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
+      notes.unshift(`🎉 あなたのクラブ（${state.club}）は ${prevDiv} から ${state.div} へ所属変更（${relegated?'降格':'昇格'}）しました！`);
     }
+
+    /* 解任＆監督契約更新判定 */
+    if(!state.contract)state.contract=makeContract(state.div,state.club,state.world,2);
+    state.contract.yearsLeft=Math.max(0,state.contract.yearsLeft-1);
+    const lowRank=(preRank>=Math.ceil(teamCount*0.85)||preRank>state.contract.targetRank+5);
+    if(relegated||lowRank){
+      state.contract.pendingAction='sacked';
+      state.contract.sackedReason=relegated
+        ?`${prevDiv}から${state.div}へ降格した責任を問われ、解任されました。`
+        :`最終順位が${preRank}位（目標${state.contract.targetRank}位以内）と大きく低迷したため、解任されました。`;
+      state.contract.offers=pickRandomOffers(state.club);
+      notes.unshift(`⚠️ 解任通知：${state.contract.sackedReason}`);
+    }else if(state.contract.yearsLeft<=0){
+      state.contract.pendingAction='renew';
+      state.contract.offers=pickRandomOffers(state.club);
+      notes.unshift(`📋 契約満了：${state.club}から2年間の契約更新オファーが届いています。`);
+    }else{
+      state.contract.pendingAction=null;
+    }
+
     state.postseason=notes;
     state.seasonDone=true;
-    state.news='シーズン終了！「次のシーズンを始める」を押してください。';
+    state.news='シーズン終了！ホームまたは昇降格タブから次へ進んでください。';
   }
 }
 
@@ -875,8 +1127,12 @@ function resetWorldForNewSeason(){
   state.world=nextWorld;
 }
 
-function startNextSeason(){
+function startNextSeason(bypassModal=false){
   if(!state)return;
+  if(!bypassModal && state.contract && (state.contract.pendingAction==='sacked'||state.contract.pendingAction==='renew')){
+    openCareerModal();
+    return;
+  }
   try{
     window.LiveMatchBoard.stop();
     $('live').classList.add('hidden');
@@ -895,11 +1151,27 @@ function startNextSeason(){
     const totalRounds=(state.world[state.div]&&state.world[state.div].schedule.length)||10;
     state.intlFixtures=makeInternationalFixtures(state.club,totalRounds,state.div,state.prevJ1Top3);
     state.market=generateMarketPool(baseSkillForDiv(state.div));
-    state.roster.forEach(p=>{
+    state.contract.targetRank=calcTargetRank(state.div,state.club,state.world);
+
+    /* 選手の年俸支払い＆契約満了退団処理 */
+    let totalWage=0;
+    const departed=[];
+    state.roster=state.roster.filter(p=>{
+      totalWage+=(p.wage||calcPlayerWage(p.rate));
       p.age++;
       p.stamina=100;
+      p.contract=(p.contract||1)-1;
+      if(p.contract<=0){
+        departed.push(p.name);
+        delete state.lineup[p.id];
+        return false;
+      }
+      return true;
     });
-    state.news=`シーズン${state.season}（${state.div}）が開幕しました。${isQualifiedForIntl()?'前季J1トップ3としてアジア＆世界大会に出場します。':'全リーグの日程・カップ戦がリセットされました。'}`;
+    state.money=Math.max(0,Math.round((state.money-totalWage)*100)/100);
+
+    const depMsg=departed.length?` 契約満了で退団：${departed.join('、')}。`:'';
+    state.news=`シーズン${state.season}（${state.div}）開幕！年俸合計${formatMoney(totalWage)}を支払いました。目標順位は${state.contract.targetRank}位以内です。${depMsg}`;
     render();
     document.querySelector('[data-tab="home"]').click();
   }catch(err){
@@ -907,34 +1179,34 @@ function startNextSeason(){
     alert('次シーズンの開始処理でエラーが発生しました: '+err.message);
   }
 }
-$('nextSeasonHome').onclick=startNextSeason;
-document.addEventListener('click',e=>{if(e.target&&e.target.id==='nextSeason')startNextSeason();});
+$('nextSeasonHome').onclick=()=>startNextSeason(false);
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='nextSeason')startNextSeason(false);});
 $('auto').onclick=()=>{ensureRosterIds();state.roster.sort((a,b)=>b.rate-a.rate);state.roster.forEach((p,i)=>state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside');state.news='能力の高い選手上位11人をスタメンに編成しました。';render()};
 $('formation').onchange=e=>{state.formation=e.target.value;renderTacticsBoard()};$('style').onchange=e=>{state.style=e.target.value};
 $('cup').onclick=()=>{let m=currentMatch();if(m&&m.competition==='天皇杯'){document.querySelector('[data-tab=home]').click();$('play').click()}else alert('カップ戦は指定節の終了後、ホーム画面の次の試合に自動で表示されます。')};
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;window.LiveMatchBoard.stop();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['home','squad','market','tactics','table','schedule','postseason','cups','save'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));$('live').classList.add('hidden')};
-function save(){localStorage.setItem('jleagueCareerSaveV6',JSON.stringify({state,divisions}));alert('このブラウザに保存しました')}
+function save(){localStorage.setItem('jleagueCareerSaveV8',JSON.stringify({state,divisions}));alert('このブラウザに保存しました')}
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();else alert('先にキャリアを開始してください')};
-$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV6');if(!d)return alert('保存データがありません');let x=JSON.parse(d);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()};
-$('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{let x=JSON.parse($('backup').value);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()}catch(e){alert('データを読み込めません')}};
+$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV8');if(!d)return alert('保存データがありません');let x=JSON.parse(d);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();if(!state.contract)state.contract=makeContract(state.div,state.club,state.world,2);state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()};
+$('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{let x=JSON.parse($('backup').value);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();if(!state.contract)state.contract=makeContract(state.div,state.club,state.world,2);state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()}catch(e){alert('データを読み込めません')}};
 
 /* チュートリアル */
 const tutorialSteps=[
   {
     title:'キャリアの始め方',
-    body:'まずはカテゴリーとクラブを選んで「このクラブで開始」を押しましょう。<br>下の「オリジナルクラブ作成」から、自分の名前や本拠地を入れたクラブを追加して遊ぶこともできます。'
+    body:'まずはカテゴリーとクラブを選んで「このクラブで開始」を押しましょう。<br>就任時は<b>2年契約・目標順位</b>が設定されます。成績が振るわないと解任されることもあるため、上位を目指しましょう！'
   },
   {
-    title:'戦術とスタメン編成',
-    body:'「戦術」タブでフォーメーションや戦術スタイルを変更できます。<ul><li>作戦ボードで配置を確認できます</li><li>選手起用で<b>スタメン11人</b>を設定すると試合を開始できます</li><li>「選手」タブの「能力順にスタメン編成」で一括セットも可能です</li></ul>'
+    title:'戦術と選手契約',
+    body:'「戦術」タブでフォーメーションや戦術スタイルを変更できます。<ul><li>「選手」タブで各選手の<b>残り契約年数・年俸</b>を確認し、<b>+2年更新</b>ができます</li><li>契約残り0年になるとシーズン終了後に退団します</li></ul>'
   },
   {
     title:'リアルタイム試合進行ボード',
     body:'「ホーム」の「試合を開始する」を押すとライブ試合が始まります。<ul><li><b>戦術変更</b>：攻撃重視・守備重視などをリアルタイムに反映</li><li><b>選手交代</b>：1試合5人までベンチ選手と交代可能</li><li><b>速度切替</b>：1x / 2x / 4x / 一時停止 / 試合を終了</li></ul>'
   },
   {
-    title:'移籍・昇降格＆ライブPO・国際大会',
-    body:'「移籍」タブはシーズン中いつでもオープンしており、選手の獲得・売却ができます。<br>J2・J3で3〜6位に入ると<b>昇格プレーオフ（準決勝→決勝）</b>をライブボードで戦えます。<ul><li><b>天皇杯</b>：指定節の終了後にホーム画面へ自動出現</li><li><b>アジア大会・世界大会</b>：前シーズンJ1で<b>3位以内</b>に入ったクラブ限定で出場・日程連動</li></ul>'
+    title:'解任・契約更新・移籍・国際大会',
+    body:'シーズン終了時に降格や大幅な低迷があると<b>解任</b>され、ランダムに選ばれた<b>3クラブ</b>から次の就職先を選びます。<br>契約満了時は<b>契約更新して続投</b>するか、他クラブのオファーを受けるかを選べます。'
   },
   {
     title:'セーブとデータ管理',
