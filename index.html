@@ -181,18 +181,14 @@ const jpFirstNames=[
   '慶太','悠真','樹','湊','朝陽','陽翔','大和','智也','康平','和真'
 ];
 const foreignNames=[
-  // ブラジル・南米系
   'ルカス・シルバ','ガブリエル・サントス','マテウス・コスタ','ラファエル・オリベイラ',
   'チアゴ・ソウザ','フェリペ・ペレイラ','ディエゴ・マルティネス','レオナルド・ゴメス',
   'エンソ・フェルナンデス','ニコラス・ロペス','フリアン・アルバレス','カルロス・ミランダ',
-  // 欧州系
   'マルコ・ロッシ','ルーカス・ミュラー','アレックス・スミス','キリアン・デュポン',
   'ペドロ・ガルシア','ミハイル・コバチ','エリック・ラーション','ステファン・ヨハネセン',
   'ダビド・シルバ','トマス・ソペク','ハンス・ウェバー','オリバー・ブラウン',
-  // 韓国・アジア系
   'キム・ミンジェ','ソン・フンミョン','イ・ガンイン','パク・ジソン',
   'チョ・ギュソン','ファン・ヒチャン','ウー・レイ','サレム・アルドサリ',
-  // アフリカ・その他
   'ムサ・コネ','サディオ・シセ','イブラヒム・トゥレ','アハメド・ハッサン',
   'サミュエル・エトー','クリスティアン・オコチャ'
 ];
@@ -499,7 +495,52 @@ function initWorldCup(){const entrants=buildWorldCupEntrants(),shuffled=shuffle(
 function renderWorldCup(){const box=$('worldCupStatus'),btn=$('worldCupBtn');if(!box||!btn)return;const wc=state.worldCup;if(!wc){box.innerHTML='<div class="notice">出場予定（各大陸の優勝・準優勝）</div>'+buildWorldCupEntrants().map(e=>`<div class="stat"><span>${e.continent}（${e.role}）</span><b>${e.name}</b></div>`).join('');btn.textContent='世界大会トーナメントを一括開催する';btn.disabled=false;return;}const section=(title,list)=>`<div style="margin:8px 0"><b>${title}</b>`+list.map(m=>`<div class="stat"><span>${m.label}</span><b>${m.winner} 進出</b></div>`).join('')+'</div>';box.innerHTML=`<div class="final-result">🌍 世界王者：${wc.champion}（準優勝：${wc.runnerUp}／賞金10億円）</div>`+section('1回戦（一発勝負）',wc.r1Results)+section('準々決勝（一発勝負）',wc.qfResults)+section('準決勝（一発勝負）',wc.sfResults)+section('決勝（一発勝負）',[wc.finalResult]);btn.textContent='今シーズンの世界大会は終了しました';btn.disabled=true;}
 $('worldCupBtn').onclick=()=>{if(!state.worldCup){initWorldCup();render();}}
 
-function startNextSeason(){if(!state)return;state.season++;state.seasonDone=false;state.postseason=[];state.cup=0;state.acl=null;state.worldCup=null;state.cupFixtures=makeCupFixtures(state.club);state.market=generateMarketPool(baseSkillForDiv(state.div));state.roster.forEach(p=>p.stamina=100);state.news=`シーズン${state.season}が開幕しました。`;render();document.querySelector('[data-tab="home"]').click();}
+function resetWorldForNewSeason(){
+  const prevWorld=state.world||{};
+  const nextWorld={};
+  Object.keys(divisions).forEach(d=>{
+    const teams=divisions[d]||[];
+    const level=baseSkillForDiv(d);
+    const prevTable=(prevWorld[d]&&prevWorld[d].table)||[];
+    const prevSkillMap=new Map(prevTable.map(t=>[t.name,t.skill]));
+    nextWorld[d]={
+      teams:[...teams],
+      schedule:makeSchedule(teams),
+      round:0,
+      table:teams.map(name=>{
+        const prevSkill=prevSkillMap.has(name)?prevSkillMap.get(name):(level+Math.floor(Math.random()*9)-4);
+        const drift=Math.floor(Math.random()*5)-2;
+        const skill=Math.max(35,Math.min(96,Math.round(prevSkill*0.75+level*0.25+drift)));
+        return {name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,skill};
+      })
+    };
+  });
+  state.world=nextWorld;
+}
+
+function startNextSeason(){
+  if(!state)return;
+  window.LiveMatchBoard.stop();
+  $('live').classList.add('hidden');
+  resetWorldForNewSeason();
+  state.season++;
+  state.seasonDone=false;
+  state.postseason=[];
+  state.lastResult=null;
+  state.lastCupWinner=null;
+  state.cup=0;
+  state.acl=null;
+  state.worldCup=null;
+  state.cupFixtures=makeCupFixtures(state.club);
+  state.market=generateMarketPool(baseSkillForDiv(state.div));
+  state.roster.forEach(p=>{
+    p.age++;
+    p.stamina=100;
+  });
+  state.news=`シーズン${state.season}が開幕しました。全リーグの日程・順位表・カップ戦がリセットされました。`;
+  render();
+  document.querySelector('[data-tab="home"]').click();
+}
 $('nextSeasonHome').onclick=startNextSeason;
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='nextSeason')startNextSeason();});
 $('auto').onclick=()=>{ensureRosterIds();state.roster.sort((a,b)=>b.rate-a.rate);state.roster.forEach((p,i)=>state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside');state.news='能力の高い選手上位11人をスタメンに編成しました。';render()};
