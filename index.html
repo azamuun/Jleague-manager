@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 </style>
 </head>
 <body><main>
-<header class="row"><div><div class="muted">FOOTBALL MANAGEMENT</div><h1>⚽ Soccer Manager Simulation</h1><div class="muted">チーム消失バグ修正版 / 欧州CL・EL・CFL風 / 5大リーグ3部制 / Jリーグ・地域・県リーグ</div></div><button id="quickSave">セーブ</button></header>
+<header class="row"><div><div class="muted">FOOTBALL MANAGEMENT</div><h1>⚽ Soccer Manager Simulation</h1><div class="muted">JFL以上＆欧州5大リーグ3部制 / 欧州CL・EL・CFL風 / 年俸・契約更新</div></div><button id="quickSave">セーブ</button></header>
 
 <section id="setup" class="card">
 <h2>新しいキャリア</h2>
@@ -137,38 +137,8 @@ const baseDivisions={
 'JFL':['Honda FC','ソニー仙台ユナイテッド','東京武蔵野ユナイテッド','ラインメール青森','ヴィアティン三重','レイラック滋賀','FCマルヤス岡崎','ミネベアミツミFC','沖縄SV','クリアソン新宿','アトレチコ鈴鹿','ブリオベッカ浦安','横河武蔵野','枚方FC','高知ユナイテッド','V大分','アスルクラロ沼津','いわてグルージャ'],
 'アジア・東アジア1部':['ソウルロイヤルズ','全北グリーンFC','蔚山マリンズ','浦項スチールズ','上海オリエンタル','山東タイシャンズ','北京キャピタル','広州サザンクロス','傑志シティFC','東方ユナイテッド'],
 'アジア・東南アジア1部':['ブリーラムサンダー','バンコクユナイテッド','BGパトゥムFC','ハノイキャピタル','ホーチミンシティFC','ジョホールサザンクロス','セランゴールFC','ライオンシティセーラーズ','ペルシブバンドン','バリユナイテッド'],
-'アジア・中東1部':['アル・ヒラルドリーム','アル・ナスルゴールド','アル・イテハド砂漠','アル・アハリジェッダ','アル・アインオアシス','アル・ジャジーラUAE','アル・サッドドーハ','アル・ドゥハイルSC','ペルセポリスレッド','エステグラルブルー'],
-'北海道地域1部':['ノルブリッツ札幌','札幌蹴球団','北海道十勝スカイアース','ASC北海道','BTOP北海道','日本製鉄室蘭','函館ベイサイドFC','旭川ノーススターズ'],
-'東北地域1部':['ブランデュー弘前','七ヶ浜SC','FCガンジュ岩手','盛岡ゼブラ','コバルトーレ女川','福島ユナイテッドセカンド','仙台ポートFC','秋田サンライズ'],
-'関東地域1部':['栃木シティFC','東京23FC','南葛SC','VONDS市原','東邦チタニウム','エリース東京','渋谷メトロFC','千葉オーシャンズ'],
-'北信越地域1部':['福井ユナイテッド','富山新庄クラブ','アルティスタ浅間','FC北陸','JAPANサッカーカレッジ','新潟医療福祉大FC','千曲川ヴァレーSC','金沢ベイSC'],
-'東海地域1部':['FC刈谷','藤枝市役所','wyvern','中京大学FC','岳南Fモスペリオ','東海学園FC','浜松サンダー','静岡ティーズFC'],
-'関西地域1部':['アルテリーヴォ和歌山','おこしやす京都','Cento Cuore HARIMA','守山侍2000','FC BASARA HYOGO','飛鳥FC','難波ユナイテッド','神戸ポートSC'],
-'中国地域1部':['福山シティFC','SRC広島','三菱水島FC','ベルガロッソいわみ','環太平洋大FC','Yonago Genki SC','尾道シーガルズ','山口ヴァレーFC'],
-'四国地域1部':['レベニロッソNC','FC徳島','KUFC南国','SONIO高松','アルヴェリオ高松','llamas高知','松山オレンジFC','鳴門ウェーブス'],
-'九州地域1部':['ヴェロスクロノス都農','ジェイリースFC','川副クラブ','NIFS KANOYA','沖縄SVセカンド','FC延岡AGATA','長崎オーシャンFC','佐賀サンライズSC']
+'アジア・中東1部':['アル・ヒラルドリーム','アル・ナスルゴールド','アル・イテハド砂漠','アル・アハリジェッダ','アル・アインオアシス','アル・ジャジーラUAE','アル・サッドドーハ','アル・ドゥハイルSC','ペルセポリスレッド','エステグラルブルー']
 };
-
-const regions=['北海道','東北','関東','北信越','東海','関西','中国','四国','九州'];
-const regionalSecondNames={
-'北海道':['ノルブリッツ札幌ネオ','十勝スカイアースFC','ASCノース北海道','BTOP札幌','室蘭スティールFC','札幌ブレイズ'],
-'東北':['ブランデュー青森ネオ','ガンジュ岩手FC','盛岡ゼブラネオ','七ヶ浜ヴィクトリー','女川コバルトFC','福島ユナイテッドネオ'],
-'関東':['東京ユナイテッド23','南葛シティFC','VONDS千葉ネオ','エリース東京FC','東邦チタニウムSC','さいたまアルディージャネオ'],
-'北信越':['福井ユナイテッドネオ','富山新庄ネオ','アルティスタ浅間FC','北陸ツエーゲン','JSC新潟ネオ','松本アルピーノSC'],
-'東海':['FC刈谷ネオ','藤枝MYFCネオ','ワイヴァン東海','中京ユナイテッド','岳南モスペリオFC','名古屋グランパスネオ'],
-'関西':['アルテリーヴォ和歌山ネオ','おこしやす京都FC','ハリマユナイテッド','守山レイラック','バサラ神戸','奈良アスレティック'],
-'中国':['福山シティネオ','SRC広島ネオ','水島ファジアーノ','ベルガロッソ山陰','岡山パイレーツ','ガイナーレ米子'],
-'四国':['レベニロッソ四国','FC徳島ネオ','南国ユナイテッド','高松カマタマーレ','愛媛オレンジFC','高知ユナイテッドネオ'],
-'九州':['ヴェロスクロノス宮崎','ジェイリース大分ネオ','川副サガン','鹿屋ユナイテッド','沖縄FCネオ','ロアッソ延岡']
-};
-regions.forEach(r=>{baseDivisions[r+'地域2部']=regionalSecondNames[r];});
-
-const prefectures=['北海道','青森','岩手','宮城','秋田','山形','福島','茨城','栃木','群馬','埼玉','千葉','東京','神奈川','新潟','富山','石川','福井','山梨','長野','岐阜','静岡','愛知','三重','滋賀','京都','大阪','兵庫','奈良','和歌山','鳥取','島根','岡山','広島','山口','徳島','香川','愛媛','高知','福岡','佐賀','長崎','熊本','大分','宮崎','鹿児島','沖縄'];
-const prefectureRegion={'北海道':'北海道','青森':'東北','岩手':'東北','宮城':'東北','秋田':'東北','山形':'東北','福島':'東北','茨城':'関東','栃木':'関東','群馬':'関東','埼玉':'関東','千葉':'関東','東京':'関東','神奈川':'関東','新潟':'北信越','富山':'北信越','石川':'北信越','福井':'北信越','山梨':'関東','長野':'北信越','岐阜':'東海','静岡':'東海','愛知':'東海','三重':'東海','滋賀':'関西','京都':'関西','大阪':'関西','兵庫':'関西','奈良':'関西','和歌山':'関西','鳥取':'中国','島根':'中国','岡山':'中国','広島':'中国','山口':'中国','徳島':'四国','香川':'四国','愛媛':'四国','高知':'四国','福岡':'九州','佐賀':'九州','長崎':'九州','熊本':'九州','大分':'九州','宮崎':'九州','鹿児島':'九州','沖縄':'九州'};
-const prefectureClubBases=['ヴァンフォーレ','アルビレックス','カターレ','モンテディオ','ファジアーノ','ロアッソ'];
-prefectures.forEach(pref=>{
-  baseDivisions[pref+'県リーグ']=prefectureClubBases.map((base,i)=>`${pref}${base}${['ネオ','SC','ユナイテッド','FC','プラス','アスレティック'][i]}`);
-});
 
 const divisions={...baseDivisions};
 const continentalGuests={'欧州':[{name:'レアル・マドリーナ',skill:92},{name:'マンチェスター・シティーズ',skill:91},{name:'バイエルン・ミュンヘン',skill:90}],'南米':[{name:'フラメンゴ・リオFC',skill:84},{name:'リーベル・ブエノスSC',skill:83}],'北中米':[{name:'モンテレイ・ノルテFC',skill:79}],'アフリカ':[{name:'アル・アハリ・カイロFC',skill:78}],'オセアニア':[{name:'オークランド・シティ風FC',skill:70}]};
@@ -179,14 +149,16 @@ function restoreMissingDivisions(savedDivs){
   });
   if(savedDivs&&typeof savedDivs==='object'){
     Object.keys(savedDivs).forEach(k=>{
-      if(Array.isArray(savedDivs[k])&&savedDivs[k].length)divisions[k]=[...savedDivs[k]];
+      if(Object.prototype.hasOwnProperty.call(baseDivisions,k)&&Array.isArray(savedDivs[k])&&savedDivs[k].length){
+        divisions[k]=[...savedDivs[k]];
+      }
     });
   }
 }
 
-function initialMoney(d){if(d.includes('1部 (PL)')||d.includes('1部 (La Liga)')||d.includes('1部 (Serie A)')||d.includes('1部 (Bundesliga)'))return 30;if(d.includes('1部 (Ligue 1)'))return 22;if(d.includes('2部 ('))return 10;if(d.includes('3部 ('))return 4;if(d.startsWith('アジア・'))return 12;if(d==='J1')return 15;if(d==='J2')return 5;if(d==='J3')return 1.5;if(d==='JFL')return 0.8;if(d.includes('地域'))return 0.4;return 0.1;}
+function initialMoney(d){if(d.includes('1部 (PL)')||d.includes('1部 (La Liga)')||d.includes('1部 (Serie A)')||d.includes('1部 (Bundesliga)'))return 30;if(d.includes('1部 (Ligue 1)'))return 22;if(d.includes('2部 ('))return 10;if(d.includes('3部 ('))return 4;if(d.startsWith('アジア・'))return 12;if(d==='J1')return 15;if(d==='J2')return 5;if(d==='J3')return 1.5;return 0.8;}
 function formatMoney(m){return m<1?Math.round(m*10000)+'万':m.toFixed(2).replace(/\.?0+$/,'')+'億';}
-function baseSkillForDiv(d){if(d==='イングランド1部 (PL)')return 86;if(d==='スペイン1部 (La Liga)')return 85;if(d==='イタリア1部 (Serie A)'||d==='ドイツ1部 (Bundesliga)')return 84;if(d==='フランス1部 (Ligue 1)')return 81;if(d.includes('2部 ('))return 73;if(d.includes('3部 ('))return 65;if(d==='アジア・中東1部')return 84;if(d==='アジア・東アジア1部')return 80;if(d==='アジア・東南アジア1部')return 74;if(d==='J1')return 78;if(d==='J2')return 68;if(d==='J3')return 61;if(d==='JFL')return 52;if(d.endsWith('地域1部'))return 48;if(d.endsWith('地域2部'))return 45;return 42;}
+function baseSkillForDiv(d){if(d==='イングランド1部 (PL)')return 86;if(d==='スペイン1部 (La Liga)')return 85;if(d==='イタリア1部 (Serie A)'||d==='ドイツ1部 (Bundesliga)')return 84;if(d==='フランス1部 (Ligue 1)')return 81;if(d.includes('2部 ('))return 73;if(d.includes('3部 ('))return 65;if(d==='アジア・中東1部')return 84;if(d==='アジア・東アジア1部')return 80;if(d==='アジア・東南アジア1部')return 74;if(d==='J1')return 78;if(d==='J2')return 68;if(d==='J3')return 61;return 52;}
 function scoreToStars(score){if(score>=85)return 5;if(score>=76)return 4.5;if(score>=70)return 4;if(score>=66)return 3.5;if(score>=61)return 3;if(score>=57)return 2.5;if(score>=51)return 2;if(score>=46)return 1.5;return 1;}
 function starDisplay(score){const s=scoreToStars(score);let out='<span class="rating-stars">';for(let i=0;i<5;i++){const fill=Math.max(0,Math.min(1,s-i))*100;out+=`<span class="star-slot" style="--fill:${fill}%"></span>`;}return out+'</span>';}
 function teamStars(score){return scoreToStars(score)}
@@ -227,8 +199,10 @@ function ratingFor(name){for(const l of Object.values(state.world)){let t=l.tabl
 function poisson(lambda){let L=Math.exp(-Math.max(.05,Math.min(3,lambda))),k=0,p=1;do{k++;p*=Math.random()}while(p>L&&k<8);return k-1}
 function simulateResult(home,away,hb=0){let h=ratingFor(home)+hb+4,a=ratingFor(away);return [Math.min(6,poisson(Math.max(.3,(h-a+9)/18))),Math.min(6,poisson(Math.max(.25,(a-h+9)/19)))]}
 function updateTable(l,m){let h=l.table.find(x=>x.name===m.home),a=l.table.find(x=>x.name===m.away);if(!h||!a)return;let hg=m.homeGoals,ag=m.awayGoals;h.played++;a.played++;h.gf+=hg;h.ga+=ag;a.gf+=ag;a.ga+=hg;if(hg>ag){h.w++;a.l++;h.pts+=3}else if(hg<ag){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}}
+function oneMatch(a,b){let ra=ratingFor(a),rb=ratingFor(b);return Math.random()<(ra+3)/(ra+rb+6)?a:b}
+function twoLegged(a,b){const l1=simulateResult(a,b,2),l2=simulateResult(b,a,2);const aggA=l1[0]+l2[1],aggB=l1[1]+l2[0];return aggA>aggB?a:aggB>aggA?b:oneMatch(a,b)}
+function playoff4(teams){const sf1=twoLegged(teams[0],teams[3]),sf2=twoLegged(teams[1],teams[2]);return oneMatch(sf1,sf2)}
 
-/* チーム消失を防ぐ安全なスワップ処理 */
 function swapTeamsBetweenDivisions(divA,teamA,divB,teamB){
   if(!divisions[divA]||!divisions[divB]||!teamA||!teamB||teamA===teamB)return;
   const arrA=[...divisions[divA]],arrB=[...divisions[divB]];
@@ -260,28 +234,69 @@ function endSeason(){
   state.roster=state.roster.filter(p=>{p.contractYears--;if(p.contractYears<0){expired.push(p.name);delete state.lineup[p.id];return false;}return true;});
   notes.push(`年俸支払い：年間総額 ${formatMoney(totalWage)}。`+(expired.length?` 契約満了退団：${expired.join('、')}`:''));
 
-  if(d.endsWith('県リーグ')){
-    const pref=d.replace('県リーグ',''),reg=prefectureRegion[pref]||'関東',r2=reg+'地域2部';
-    const champ=sortedTable(d)[0]?.name,rel=sortedTable(r2).slice(-1)[0]?.name;
-    if(champ&&rel){swapTeamsBetweenDivisions(d,champ,r2,rel);if(state.club===champ)state.div=r2;}
-    notes.push(`${d}優勝 ${champ} が ${r2} へ入替昇格！`);
-  }else if(d.endsWith('地域2部')){
-    const reg=d.replace('地域2部',''),r1=reg+'地域1部';
-    const up=sortedTable(d)[0]?.name,down=sortedTable(r1).slice(-1)[0]?.name;
-    if(up&&down){swapTeamsBetweenDivisions(d,up,r1,down);if(state.club===up)state.div=r1;}
-    notes.push(`${d}優勝 ${up} が ${r1} へ入替昇格！`);
-  }else if(d.endsWith('地域1部')){
-    const reg=d.replace('地域1部',''),r2=reg+'地域2部';
-    const down=sortedTable(d).slice(-1)[0]?.name,up=sortedTable(r2)[0]?.name;
-    if(down&&up){swapTeamsBetweenDivisions(d,down,r2,up);if(state.club===down)state.div=r2;}
-    notes.push(`${d}最終順位：${userRank()}位`);
-  }else if(d==='J1'||d==='J2'){
-    const t1=sortedTable('J1'),t2=sortedTable('J2');
-    for(let i=0;i<3;i++){
-      const down=t1[t1.length-1-i]?.name,up=t2[i]?.name;
-      if(down&&up){swapTeamsBetweenDivisions('J1',down,'J2',up);if(state.club===down)state.div='J2';if(state.club===up)state.div='J1';}
+  const euroPairs=[
+    ['イングランド1部 (PL)','イングランド2部 (Championship)','イングランド3部 (League One)','england'],
+    ['スペイン1部 (La Liga)','スペイン2部 (Segunda)','スペイン3部 (Primera RFEF)','spain'],
+    ['イタリア1部 (Serie A)','イタリア2部 (Serie B)','イタリア3部 (Serie C)','italy'],
+    ['フランス1部 (Ligue 1)','フランス2部 (Ligue 2)','フランス3部 (National)','france'],
+    ['ドイツ1部 (Bundesliga)','ドイツ2部 (2. Bundesliga)','ドイツ3部 (3. Liga)','germany']
+  ];
+  const hit=euroPairs.find(p=>p.slice(0,3).includes(d));
+  if(hit){
+    const [d1,d2,d3,code]=hit;
+    const t1=sortedTable(d1),t2=sortedTable(d2),t3=sortedTable(d3);
+    let d1Down=[],d2Up=[],d2Down=[],d3Up=[];
+    if(code==='england'){
+      d1Down=t1.slice(-3).map(x=>x.name);
+      const po2=playoff4(t2.slice(2,6)); d2Up=[t2[0].name,t2[1].name,po2];
+      d2Down=t2.slice(-3).map(x=>x.name);
+      const po3=playoff4(t3.slice(2,6)); d3Up=[t3[0].name,t3[1].name,po3];
+    }else if(code==='spain'){
+      d1Down=t1.slice(-3).map(x=>x.name);
+      const po2=playoff4(t2.slice(2,6)); d2Up=[t2[0].name,t2[1].name,po2];
+      d2Down=t2.slice(-4).map(x=>x.name);
+      const po3=playoff4(t3.slice(2,6)); d3Up=[t3[0].name,t3[1].name,t3[2].name,po3];
+    }else if(code==='italy'){
+      d1Down=t1.slice(-3).map(x=>x.name);
+      d2Up=[t2[0].name,t2[1].name,t2[2].name];
+      d2Down=t2.slice(-3).map(x=>x.name);
+      d3Up=[t3[0].name,t3[1].name,t3[2].name];
+    }else{
+      const rel1Winner=twoLegged(t1[t1.length-3].name,t2[2].name);
+      d1Down=rel1Winner===t2[2].name?[t1[t1.length-2].name,t1[t1.length-1].name,t1[t1.length-3].name]:[t1[t1.length-2].name,t1[t1.length-1].name];
+      d2Up=rel1Winner===t2[2].name?[t2[0].name,t2[1].name,t2[2].name]:[t2[0].name,t2[1].name];
+      const rel2Winner=twoLegged(t2[t2.length-3].name,t3[2].name);
+      d2Down=rel2Winner===t3[2].name?[t2[t2.length-2].name,t2[t2.length-1].name,t2[t2.length-3].name]:[t2[t2.length-2].name,t2[t2.length-1].name];
+      d3Up=rel2Winner===t3[2].name?[t3[0].name,t3[1].name,t3[2].name]:[t3[0].name,t3[1].name];
     }
-    notes.push(`J1/J2 入れ替え完了`);
+    const c12=Math.min(d1Down.length,d2Up.length);
+    for(let i=0;i<c12;i++){swapTeamsBetweenDivisions(d1,d1Down[i],d2,d2Up[i]);}
+    const c23=Math.min(d2Down.length,d3Up.length);
+    for(let i=0;i<c23;i++){swapTeamsBetweenDivisions(d2,d2Down[i],d3,d3Up[i]);}
+    if(d1Down.includes(state.club))state.div=d2;
+    else if(d2Up.includes(state.club))state.div=d1;
+    else if(d2Down.includes(state.club))state.div=d3;
+    else if(d3Up.includes(state.club))state.div=d2;
+    notes.push(`${code} 昇降格完了`);
+  }else if(['J1','J2','J3','JFL'].includes(d)){
+    const j1=sortedTable('J1'),j2=sortedTable('J2'),j3=sortedTable('J3'),jfl=sortedTable('JFL');
+    for(let i=0;i<3;i++){
+      const down=j1[j1.length-1-i]?.name,up=j2[i]?.name;
+      if(down&&up)swapTeamsBetweenDivisions('J1',down,'J2',up);
+    }
+    for(let i=0;i<3;i++){
+      const down=j2[j2.length-1-i]?.name,up=j3[i]?.name;
+      if(down&&up)swapTeamsBetweenDivisions('J2',down,'J3',up);
+    }
+    const j3d=j3[j3.length-1]?.name,jflu=jfl[0]?.name;
+    if(j3d&&jflu)swapTeamsBetweenDivisions('J3',j3d,'JFL',jflu);
+    if(state.world['J1'].teams.includes(state.club))state.div='J1';
+    else if(state.world['J2'].teams.includes(state.club))state.div='J2';
+    else if(state.world['J3'].teams.includes(state.club))state.div='J3';
+    else if(state.world['JFL'].teams.includes(state.club))state.div='JFL';
+    notes.push('J1/J2/J3/JFL 昇降格完了');
+  }else{
+    notes.push(`${d} シーズン終了（昇降格なし）`);
   }
   state.postseason=notes;state.seasonDone=true;state.news='シーズン終了！昇降格・年俸処理を完了しました。';
 }
@@ -359,10 +374,10 @@ $('nextSeasonHome').onclick=startNextSeason;document.addEventListener('click',e=
 $('auto').onclick=()=>{ensureRosterIds();state.roster.sort((a,b)=>b.rate-a.rate);state.roster.forEach((p,i)=>state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside');render();};
 $('formation').onchange=e=>{state.formation=e.target.value;renderTacticsBoard();};$('style').onchange=e=>{state.style=e.target.value;};
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;window.LiveMatchBoard.stop();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['home','squad','contracts','market','tactics','table','schedule','postseason','cups','save'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));$('live').classList.add('hidden');};
-function save(){localStorage.setItem('smsSaveV3',JSON.stringify({state,divisions}));alert('保存しました');}
+function save(){localStorage.setItem('smsSaveV4',JSON.stringify({state,divisions}));alert('保存しました');}
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();};
 function applyLoaded(x){state=x.state;restoreMissingDivisions(x.divisions);ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();}
-$('load').onclick=()=>{let d=localStorage.getItem('smsSaveV3');if(!d)return alert('データなし');applyLoaded(JSON.parse(d));};
+$('load').onclick=()=>{let d=localStorage.getItem('smsSaveV4');if(!d)return alert('データなし');applyLoaded(JSON.parse(d));};
 $('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions});};
 $('import').onclick=()=>{try{applyLoaded(JSON.parse($('backup').value));}catch(e){alert('読み込み失敗');}};
 </script></body></html>
