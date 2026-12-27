@@ -551,6 +551,8 @@ function replaceTeam(division,outName,inName){
   let idx=arr.indexOf(outName);
   if(idx>=0)arr[idx]=inName;
   else if(!arr.includes(inName))arr.push(inName);
+  arr=[...new Set(arr)];
+  divisions[division]=arr;
   const level=baseSkillForDiv(division);
   const prevTable=(state.world[division]&&state.world[division].table)||[];
   const prevMap=new Map(prevTable.map(t=>[t.name,t.skill]));
@@ -567,54 +569,102 @@ function replaceTeam(division,outName,inName){
 }
 function endSeason(){
   let notes=[];
-  if(state.world['J1']){
-    state.prevJ1Top3=sortedTable('J1').slice(0,3).map(x=>x.name);
-  }
-  if(state.div.startsWith('アジア・')){notes.push(`${state.div}のシーズンが終了しました。来季もアジアの頂点を目指して戦いましょう！`);state.postseason=notes;state.seasonDone=true;state.news=`${state.div}のシーズン終了！`;return;}
-  if(state.div.endsWith('県リーグ')){
-    let county=state.div,pref=county.replace('県リーグ',''),region=prefectureRegion[pref]||'関東',regional2=region+'地域2部';
-    let countyTable=sortedTable(county),regionalTable=sortedTable(regional2),champion=countyTable[0].name,relegated=regionalTable[regionalTable.length-1].name;
+  try{
+    if(state.world['J1']){
+      state.prevJ1Top3=sortedTable('J1').slice(0,3).map(x=>x.name);
+    }
+    if(state.div.startsWith('アジア・')){
+      notes.push(`${state.div}のシーズンが終了しました。来季もアジアの頂点を目指して戦いましょう！`);
+      return;
+    }
+    if(state.div.endsWith('県リーグ')){
+      let county=state.div,pref=county.replace('県リーグ',''),region=prefectureRegion[pref]||'関東',regional2=region+'地域2部';
+      let countyTable=sortedTable(county),regionalTable=sortedTable(regional2);
+      if(countyTable.length&&regionalTable.length){
+        let champion=countyTable[0].name,relegated=regionalTable[regionalTable.length-1].name;
+        const prevDiv=state.div;
+        replaceTeam(regional2,relegated,champion);
+        replaceTeam(county,champion,relegated);
+        notes.push(`${county}優勝：${champion}。${regional2}への昇格が決定！`);
+        notes.push(`${regional2}最下位：${relegated}。${county}への降格が決定！`);
+        if(state.div!==prevDiv)notes.push(`あなたのクラブは${state.div}へ昇格しました！`);
+      }
+      return;
+    }
     const prevDiv=state.div;
-    replaceTeam(regional2,relegated,champion);
-    replaceTeam(county,champion,relegated);
-    notes.push(`${county}優勝：${champion}。${regional2}への昇格が決定！`);
-    notes.push(`${regional2}最下位：${relegated}。${county}への降格が決定！`);
-    if(state.div!==prevDiv)notes.push(`あなたのクラブは${state.div}へ昇格しました！`);
-    state.postseason=notes;state.seasonDone=true;state.news=`${county}のシーズン終了！${champion}が${regional2}へ昇格しました。`;return;
+    let j1=sortedTable('J1'),j2=sortedTable('J2'),j3=sortedTable('J3'),jfl=sortedTable('JFL');
+    let p2=playoff(j2),p3=playoff(j3);
+    notes.push(`J1優勝：${j1[0].name}。来季アジア大会＆世界大会枠（J1上位3）：${(state.prevJ1Top3||[]).join('、')}。`);
+
+    let j1down=j1.slice(-3).map(x=>x.name),j2up=[j2[0].name,j2[1].name,p2.winner];
+    notes.push(`J1降格：${j1down.join('、')}。J2昇格：${j2up.join('、')}。`);
+    for(let i=0;i<Math.min(j1down.length,j2up.length);i++){
+      replaceTeam('J1',j1down[i],j2up[i]);
+      replaceTeam('J2',j2up[i],j1down[i]);
+    }
+    notes.push(`J2昇格プレーオフ：${p2.detail}`);
+    notes.push(`J3昇格プレーオフ：${p3.detail}`);
+
+    let j2down=j2.slice(-3).map(x=>x.name),j3up=[j3[0].name,j3[1].name,p3.winner];
+    for(let i=0;i<Math.min(j2down.length,j3up.length);i++){
+      replaceTeam('J2',j2down[i],j3up[i]);
+      replaceTeam('J3',j3up[i],j2down[i]);
+    }
+    notes.push(`J2降格：${j2down.join('、')}。J3昇格：${j3up.join('、')}。`);
+
+    if(j3.length>=2&&jfl.length>=2){
+      let j3down=j3[j3.length-1].name,jflup=jfl[0].name;
+      replaceTeam('J3',j3down,jflup);replaceTeam('JFL',jflup,j3down);
+      let leg1=simulateResult(j3[j3.length-2].name,jfl[1].name);
+      let leg2=simulateResult(jfl[1].name,j3[j3.length-2].name);
+      let aggJ3=leg1[0]+leg2[1],aggJFL=leg1[1]+leg2[0];
+      let relegationWinner=aggJ3>=aggJFL?j3[j3.length-2].name:jfl[1].name;
+      if(relegationWinner===jfl[1].name){
+        replaceTeam('J3',j3[j3.length-2].name,jfl[1].name);
+        replaceTeam('JFL',jfl[1].name,j3[j3.length-2].name);
+      }
+      notes.push(`J3・JFL入れ替え戦：合計 ${aggJ3}-${aggJFL}。${relegationWinner} がJ3所属。`);
+    }
+
+    let regional=[];
+    regions.forEach(r=>{
+      let d1=r+'地域1部',d2=r+'地域2部';
+      if(!state.world[d1]||!state.world[d2])return;
+      let a=sortedTable(d1),b=sortedTable(d2);
+      if(!a.length||!b.length)return;
+      regional.push({r,d1,d2,a,b});
+      let down=a[a.length-1].name,up=b[0].name;
+      replaceTeam(d1,down,up);replaceTeam(d2,up,down);
+      notes.push(`${r}：${d1}最下位 ${down} 降格、${up} 昇格。`);
+    });
+
+    let national=regional.flatMap(x=>x.a.slice(0,2).map(t=>({name:t.name,region:x.r,skill:t.skill,pts:0,gf:0,ga:0})));
+    for(let i=0;i<national.length;i++){
+      for(let j=i+1;j<national.length;j++){
+        let a=national[i],b=national[j],diff=a.skill-b.skill;
+        let h=Math.max(0,poisson(1.15+diff/24)),g=Math.max(0,poisson(1.05-diff/24));
+        a.gf+=h;a.ga+=g;b.gf+=g;b.ga+=h;
+        if(h>g)a.pts+=3;else if(h<g)b.pts+=3;else{a.pts++;b.pts++;}
+      }
+    }
+    national.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
+    let top=national.slice(0,2).map(x=>x.name);
+    if(top.length){
+      notes.push(`地域リーグ全国大会：JFL昇格 ${top.join('、')}。`);
+      let jflOut=jfl.slice(-top.length).map(x=>x.name);
+      for(let i=0;i<Math.min(jflOut.length,top.length);i++){
+        replaceTeam('JFL',jflOut[i],top[i]);
+      }
+    }
+    if(state.div!==prevDiv)notes.unshift(`🎉 あなたのクラブは ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
+  }catch(err){
+    console.error('endSeason error:',err);
+    notes.push('※一部の昇降格処理でエラーが発生しましたが、シーズン終了を完了しました。');
+  }finally{
+    state.postseason=notes;
+    state.seasonDone=true;
+    state.news='シーズン終了！「次のシーズンを始める」を押してください。';
   }
-  const prevDiv=state.div;
-  let j1=sortedTable('J1'),j2=sortedTable('J2'),j3=sortedTable('J3'),jfl=sortedTable('JFL'),p2=playoff(j2),p3=playoff(j3);
-  notes.push(`J1優勝：${j1[0].name}。来季アジア大会＆世界大会枠（J1上位3）：${state.prevJ1Top3.join('、')}。`);
-  let j1down=j1.slice(-3).map(x=>x.name),j2up=[j2[0].name,j2[1].name,p2.winner];
-  notes.push(`J1降格：${j1down.join('、')}。J2昇格：${j2up.join('、')}。`);
-  for(let i=0;i<3;i++){replaceTeam('J1',j1down[i],j2up[i]);replaceTeam('J2',j2up[i],j1down[i])}
-  notes.push(`J2昇格プレーオフ：${p2.detail}`);
-  notes.push(`J3昇格プレーオフ：${p3.detail}`);
-  let j2down=j2.slice(-3).map(x=>x.name),j3up=[j3[0].name,j3[1].name,p3.winner];
-  for(let i=0;i<3;i++){replaceTeam('J2',j2down[i],j3up[i]);replaceTeam('J3',j3up[i],j2down[i])}
-  notes.push(`J2降格：${j2down.join('、')}。J3昇格：${j3up.join('、')}。`);
-  let j3down=j3[j3.length-1].name,jflup=jfl[0].name;
-  replaceTeam('J3',j3down,jflup);replaceTeam('JFL',jflup,j3down);
-  let leg1=simulateResult(j3[j3.length-2].name,jfl[1].name),leg2=simulateResult(jfl[1].name,j3[j3.length-2].name),aggJ3=leg1[0]+leg2[1],aggJFL=leg1[1]+leg2[0],relegationWinner=aggJ3>=aggJFL?j3[j3.length-2].name:jfl[1].name;
-  if(relegationWinner===jfl[1].name){replaceTeam('J3',j3[j3.length-2].name,jfl[1].name);replaceTeam('JFL',jfl[1].name,j3[j3.length-2].name);}
-  notes.push(`J3・JFL入れ替え戦：合計 ${aggJ3}-${aggJFL}。${relegationWinner} がJ3所属。`);
-  let regional=[];
-  regions.forEach(r=>{
-    let d1=r+'地域1部',d2=r+'地域2部',a=sortedTable(d1),b=sortedTable(d2);
-    regional.push({r,d1,d2,a,b});
-    let down=a[a.length-1].name,up=b[0].name;
-    replaceTeam(d1,down,up);replaceTeam(d2,up,down);
-    notes.push(`${r}：${d1}最下位 ${down} 降格、${up} 昇格。`);
-  });
-  let national=regional.flatMap(x=>x.a.slice(0,2).map(t=>({name:t.name,region:x.r,skill:t.skill,pts:0,gf:0,ga:0})));
-  for(let i=0;i<national.length;i++)for(let j=i+1;j<national.length;j++){let a=national[i],b=national[j],diff=a.skill-b.skill,h=Math.max(0,poisson(1.15+diff/24)),g=Math.max(0,poisson(1.05-diff/24));a.gf+=h;a.ga+=g;b.gf+=g;b.ga+=h;if(h>g)a.pts+=3;else if(h<g)b.pts+=3;else{a.pts++;b.pts++;}}
-  national.sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
-  let top=national.slice(0,2).map(x=>x.name);
-  notes.push(`地域リーグ全国大会：JFL昇格 ${top.join('、')}。`);
-  let jflOut=jfl.slice(-2).map(x=>x.name);
-  for(let i=0;i<2;i++){replaceTeam('JFL',jflOut[i],top[i])}
-  if(state.div!==prevDiv)notes.unshift(`🎉 あなたのクラブは ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
-  state.postseason=notes;state.seasonDone=true;state.news=state.div!==prevDiv?`シーズン終了！${state.div}へ移動しました。`:'シーズン終了！昇格・降格・プレーオフを処理しました。';
 }
 
 function initACL(){const asiaDivs=['アジア・東アジア1部','アジア・東南アジア1部','アジア・中東1部'];let qualified=[];const addTeam=name=>{if(name&&!qualified.includes(name)&&qualified.length<16)qualified.push(name)};if(state.lastCupWinner)addTeam(state.lastCupWinner);asiaDivs.forEach(d=>{if(state.world[d])sortedTable(d).slice(0,3).forEach(t=>addTeam(t.name))});(state.prevJ1Top3||[]).forEach(name=>addTeam(name));[...asiaDivs].forEach(d=>{if(state.world[d])sortedTable(d).forEach(t=>addTeam(t.name))});const shuffled=shuffle(qualified.slice(0,16));state.acl={season:state.season,phase:'group',groupA:shuffled.slice(0,8).map(name=>({name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0})),groupB:shuffled.slice(8,16).map(name=>({name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0})),semiResults:[],finalResult:null,champion:null,runnerUp:null}}
@@ -653,28 +703,37 @@ function resetWorldForNewSeason(){
 
 function startNextSeason(){
   if(!state)return;
-  window.LiveMatchBoard.stop();
-  $('live').classList.add('hidden');
-  resetWorldForNewSeason();
-  state.season++;
-  state.seasonDone=false;
-  state.postseason=[];
-  state.lastResult=null;
-  state.lastCupWinner=null;
-  state.cup=0;
-  state.acl=null;
-  state.worldCup=null;
-  state.cupFixtures=makeCupFixtures(state.club);
-  const totalRounds=(state.world[state.div]&&state.world[state.div].schedule.length)||10;
-  state.intlFixtures=makeInternationalFixtures(state.club,totalRounds,state.div,state.prevJ1Top3);
-  state.market=generateMarketPool(baseSkillForDiv(state.div));
-  state.roster.forEach(p=>{
-    p.age++;
-    p.stamina=100;
-  });
-  state.news=`シーズン${state.season}（${state.div}）が開幕しました。${isQualifiedForIntl()?'前季J1トップ3としてアジア＆世界大会に出場します。':'全リーグの日程・カップ戦がリセットされました。'}`;
-  render();
-  document.querySelector('[data-tab="home"]').click();
+  try{
+    window.LiveMatchBoard.stop();
+    $('live').classList.add('hidden');
+    resetWorldForNewSeason();
+    if(!state.world[state.div]||!state.world[state.div].teams.includes(state.club)){
+      const found=Object.entries(state.world).find(([,l])=>l.teams.includes(state.club));
+      if(found)state.div=found[0];
+    }
+    state.season++;
+    state.seasonDone=false;
+    state.postseason=[];
+    state.lastResult=null;
+    state.lastCupWinner=null;
+    state.cup=0;
+    state.acl=null;
+    state.worldCup=null;
+    state.cupFixtures=makeCupFixtures(state.club);
+    const totalRounds=(state.world[state.div]&&state.world[state.div].schedule.length)||10;
+    state.intlFixtures=makeInternationalFixtures(state.club,totalRounds,state.div,state.prevJ1Top3);
+    state.market=generateMarketPool(baseSkillForDiv(state.div));
+    state.roster.forEach(p=>{
+      p.age++;
+      p.stamina=100;
+    });
+    state.news=`シーズン${state.season}（${state.div}）が開幕しました。${isQualifiedForIntl()?'前季J1トップ3としてアジア＆世界大会に出場します。':'全リーグの日程・カップ戦がリセットされました。'}`;
+    render();
+    document.querySelector('[data-tab="home"]').click();
+  }catch(err){
+    console.error('startNextSeason error:',err);
+    alert('次シーズンの開始処理でエラーが発生しました: '+err.message);
+  }
 }
 $('nextSeasonHome').onclick=startNextSeason;
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='nextSeason')startNextSeason();});
