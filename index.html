@@ -269,6 +269,13 @@ function isQualifiedForIntl(){
   return Boolean(state && state.div==='J1' && Array.isArray(state.prevJ1Top3) && state.prevJ1Top3.includes(state.club));
 }
 
+function syncUserClubDivision(){
+  if(!state||!state.world)return;
+  if(state.world[state.div]&&Array.isArray(state.world[state.div].teams)&&state.world[state.div].teams.includes(state.club))return;
+  const found=Object.entries(state.world).find(([,l])=>Array.isArray(l.teams)&&l.teams.includes(state.club));
+  if(found)state.div=found[0];
+}
+
 function ensureRosterIds(){if(!state||!state.roster)return;state.roster.forEach((p,i)=>{if(p.id===undefined)p.id='p_'+i});if(!state.lineup)state.lineup={};const usingIds=state.roster.some(p=>state.lineup[p.id]);if(!usingIds){const next={};state.roster.forEach((p,i)=>{next[p.id]=state.lineup[p.name]||(i<11?'starter':i<18?'bench':'outside')});state.lineup=next;}if(state.roster.filter(p=>(state.lineup[p.id]||'outside')==='starter').length===0)state.roster.forEach((p,i)=>{state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside'});}
 function fill(){let opts=Object.keys(divisions);$('division').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');$('customDiv').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');updateClubs()}
 function updateClubs(){$('club').innerHTML=(divisions[$('division').value]||[]).map(x=>`<option>${x}</option>`).join('')}
@@ -350,7 +357,7 @@ function begin(d,n){
   $('setup').classList.add('hidden');$('game').classList.remove('hidden');render()
 }
 $('start').onclick=()=>begin($('division').value,$('club').value);
-function league(){return state.world[state.div]}
+function league(){syncUserClubDivision();return state.world[state.div]}
 function sortedTable(d){return [...state.world[d].table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,'ja'))}
 function userRank(){return sortedTable(state.div).findIndex(x=>x.name===state.club)+1}
 function currentMatch(){
@@ -362,7 +369,7 @@ function currentMatch(){
   return games.find(m=>m.home===state.club||m.away===state.club)
 }
 function render(){
-  if(!state)return;ensureRosterIds();
+  if(!state)return;ensureRosterIds();syncUserClubDivision();
   if(!Array.isArray(state.prevJ1Top3))state.prevJ1Top3=[];
   if(!state.market||!state.market.length)state.market=generateMarketPool(baseSkillForDiv(state.div));
   if(!isQualifiedForIntl())state.intlFixtures=[];
@@ -545,6 +552,7 @@ function simulateOtherMatches(){let l=league(),roundGames=l.schedule[l.round-1]|
 $('play').onclick=startMatch;$('backHome').onclick=()=>{window.LiveMatchBoard.stop();$('live').classList.add('hidden');$('home').classList.remove('hidden');render()};
 function playoff(teams){let s=teams||[],t2=s[2]||s[0],t3=s[3]||t2,t4=s[4]||t3,t5=s[5]||t4,semi1=oneMatch(t2,t5),semi2=oneMatch(t3,t4),final=oneMatch(semi1,semi2);return {winner:final,detail:`準決勝 ${t2} vs ${t5}：${semi1}進出 / ${t3} vs ${t4}：${semi2}進出。決勝：${semi1} vs ${semi2} → ${final} が昇格。`}}
 function oneMatch(a,b){let ra=ratingFor(a),rb=ratingFor(b);return Math.random()<(ra+3)/(ra+rb+6)?a:b}
+
 function replaceTeam(division,outName,inName){
   let arr=divisions[division];
   if(!arr)return;
@@ -565,10 +573,11 @@ function replaceTeam(division,outName,inName){
     schedule:makeSchedule(arr),
     round:0
   };
-  if(outName===state.club){state.div=division;state.club=inName;}
 }
+
 function endSeason(){
   let notes=[];
+  const prevDiv=state.div;
   try{
     if(state.world['J1']){
       state.prevJ1Top3=sortedTable('J1').slice(0,3).map(x=>x.name);
@@ -582,16 +591,13 @@ function endSeason(){
       let countyTable=sortedTable(county),regionalTable=sortedTable(regional2);
       if(countyTable.length&&regionalTable.length){
         let champion=countyTable[0].name,relegated=regionalTable[regionalTable.length-1].name;
-        const prevDiv=state.div;
         replaceTeam(regional2,relegated,champion);
         replaceTeam(county,champion,relegated);
         notes.push(`${county}優勝：${champion}。${regional2}への昇格が決定！`);
         notes.push(`${regional2}最下位：${relegated}。${county}への降格が決定！`);
-        if(state.div!==prevDiv)notes.push(`あなたのクラブは${state.div}へ昇格しました！`);
       }
       return;
     }
-    const prevDiv=state.div;
     let j1=sortedTable('J1'),j2=sortedTable('J2'),j3=sortedTable('J3'),jfl=sortedTable('JFL');
     let p2=playoff(j2),p3=playoff(j3);
     notes.push(`J1優勝：${j1[0].name}。来季アジア大会＆世界大会枠（J1上位3）：${(state.prevJ1Top3||[]).join('、')}。`);
@@ -656,11 +662,12 @@ function endSeason(){
         replaceTeam('JFL',jflOut[i],top[i]);
       }
     }
-    if(state.div!==prevDiv)notes.unshift(`🎉 あなたのクラブは ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
   }catch(err){
     console.error('endSeason error:',err);
     notes.push('※一部の昇降格処理でエラーが発生しましたが、シーズン終了を完了しました。');
   }finally{
+    syncUserClubDivision();
+    if(state.div!==prevDiv)notes.unshift(`🎉 あなたのクラブ（${state.club}）は ${prevDiv} から ${state.div} へ所属変更（昇格/降格）しました！`);
     state.postseason=notes;
     state.seasonDone=true;
     state.news='シーズン終了！「次のシーズンを始める」を押してください。';
@@ -707,10 +714,7 @@ function startNextSeason(){
     window.LiveMatchBoard.stop();
     $('live').classList.add('hidden');
     resetWorldForNewSeason();
-    if(!state.world[state.div]||!state.world[state.div].teams.includes(state.club)){
-      const found=Object.entries(state.world).find(([,l])=>l.teams.includes(state.club));
-      if(found)state.div=found[0];
-    }
+    syncUserClubDivision();
     state.season++;
     state.seasonDone=false;
     state.postseason=[];
@@ -743,6 +747,6 @@ $('cup').onclick=()=>{let m=currentMatch();if(m&&m.competition==='天皇杯'){do
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;window.LiveMatchBoard.stop();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['home','squad','market','tactics','table','schedule','postseason','cups','save'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));$('live').classList.add('hidden')};
 function save(){localStorage.setItem('jleagueCareerSaveV6',JSON.stringify({state,divisions}));alert('このブラウザに保存しました')}
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();else alert('先にキャリアを開始してください')};
-$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV6');if(!d)return alert('保存データがありません');let x=JSON.parse(d);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()};
-$('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{let x=JSON.parse($('backup').value);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()}catch(e){alert('データを読み込めません')}};
+$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV6');if(!d)return alert('保存データがありません');let x=JSON.parse(d);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()};
+$('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{let x=JSON.parse($('backup').value);state=x.state;state.prevJ1Top3=state.prevJ1Top3||[];Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();state.cupFixtures=state.cupFixtures||makeCupFixtures(state.club);state.intlFixtures=isQualifiedForIntl()?(state.intlFixtures||makeInternationalFixtures(state.club,league().schedule.length,state.div,state.prevJ1Top3)):[];ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render()}catch(e){alert('データを読み込めません')}};
 </script></body></html>
