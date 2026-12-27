@@ -553,6 +553,7 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 <script>
 const $=id=>document.getElementById(id);
 const INJURY_CHANCE=0.05;
+const pickOne=arr=>arr[Math.floor(Math.random()*arr.length)];
 const styleLabels={balanced:'バランス',attack:'攻撃重視',defend:'守備重視',press:'ハイプレス',counter:'カウンター'};
 const devPolicyLabels={balanced:'バランス',attack:'攻撃重視',defense:'守備重視',press:'ハイプレス',youth:'若手重点'};
 const sponsorBrands=['信濃エレクトロニクス','アルプス物流','千曲フーズ','北信エネルギー','ヤマビコ通信','蒼天メディカル','フォース建機','ミライ銀行','アズール航空','KAZEモビリティ'];
@@ -860,18 +861,83 @@ function renderPreseasonPrep(){
 function buildRoundSnsAndTransfers(roundNum,matchSummary,userWon,userDraw){
   const rivals=Object.values(divisions).flat().filter(n=>n!==state.club);
   const pickClub=()=>rivals[Math.floor(Math.random()*rivals.length)]||'架空FC';
-  const pA=randomPlayerName(0.25),pB=randomPlayerName(0.35),c1=pickClub(),c2=pickClub();
-  const fanPost=userWon?`@サポ速報：${state.club}勝利！${matchSummary} いい流れ 🔥`:userDraw?`@サポ速報：${state.club}はドロー（${matchSummary}）。次節に期待 ⚖️`:`@サポ速報：${state.club}は敗戦（${matchSummary}）。采配に厳しい声も 💢`;
-  const rumors=[
+  const pA=randomPlayerName(0.25),pB=randomPlayerName(0.35),pC=randomPlayerName(0.20);
+  const c1=pickClub(),c2=pickClub(),c3=pickClub();
+  const rank=league().round?userRank():null;
+  const rankLabel=rank?`${rank}位`:'開幕前';
+
+  const winPosts=[
+    `@サポ速報：${state.club}完勝！${matchSummary}。この強度を90分出せれば本物 🔥`,
+    `@サポ${state.club}勢：${matchSummary}で勝点3！中央の崩しと前線の連動がエグい 👏`,
+    `@現地組：${state.club}最高すぎる！${rankLabel}浮上に向けて最高の週末になった 🙌`,
+    `@戦術垢：${state.club}は${state.style==='counter'?'カウンターの切れ味':'ボール保持の質'}が光った。${matchSummary}`
+  ];
+  const drawPosts=[
+    `@サポ速報：${state.club}はドロー（${matchSummary}）。あと一歩の決定力があれば… ⚖️`,
+    `@観戦メモ：${matchSummary}。勝ちきれなかったけどアウェイで勝点1は悪くない`,
+    `@現地組：${state.club}、終盤の集中力は見事。次節こそホームで決めよう！`,
+    `@分析班：${state.club}の${rankLabel}キープは堅実。ただセットプレーの対応は要修正`
+  ];
+  const lossPosts=[
+    `@サポ速報：${state.club}痛い敗戦（${matchSummary}）。切り替えよう、まだ終わってない 💢`,
+    `@嘆き垢：${matchSummary}…立ち上がりの失点がすべて。監督の采配どう見る？`,
+    `@ゴール裏：結果は受け止める。${state.club}のエンブレムを背負うなら次節は走れ！`,
+    `@冷静派：${rankLabel}で踏ん張れてはいるが、${matchSummary}の内容は課題が残る`
+  ];
+
+  const fanPost=userWon?pickOne(winPosts):userDraw?pickOne(drawPosts):pickOne(lossPosts);
+
+  const newsPool=[
     `📰 移籍ニュース：${c1}がMF ${pA}の獲得に本腰。推定移籍金${(0.4+Math.random()*2.5).toFixed(1)}億円。`,
-    `📰 移籍噂：FW ${pB}に${c2}と${pickClub()}が関心。争奪戦が過熱中。`,
-    `📰 試合結果速報：${c1} vs ${c2} は好ゲームの末に決着。上位争いが混戦模様。`
+    `📰 移籍噂：FW ${pB}に${c2}と${c3}が関心。争奪戦が過熱中。`,
+    `📰 契約動向：${c1}がDF ${pC}と長期契約交渉に入った模様。`,
+    `📰 育成レポート：${state.club}のアカデミー出身株に複数クラブから視線。`,
+    `📰 結果速報：${c1} ${Math.floor(Math.random()*3)}-${Math.floor(Math.random()*3)} ${c2}。${state.div}の順位争いが激化。`,
+    `📰 戦術評：${state.club}（${rankLabel}）の${state.formation}運用が他クラブの分析対象に。`
   ];
-  return [
-    {text:`第${roundNum}節 ${fanPost}`},
-    {text:`第${roundNum}節 ${rumors[roundNum%rumors.length]}`},
-    {text:`第${roundNum}節 🗣️ 監督信頼度：${state.managerTrust}/100`}
+
+  const extraVoices=[
+    `💬 匿名掲示板：${state.club}の信頼度（${state.managerTrust}）だと夏の補強が鍵になりそう`,
+    `💬 周辺クラブサポ：${state.club}と当たるの嫌すぎる。${rankLabel}でも油断できない`
   ];
+
+  const items=[
+    {round:roundNum,tag:'SNS',text:`第${roundNum}節 ${fanPost}`},
+    {round:roundNum,tag:'NEWS',text:`第${roundNum}節 ${newsPool[roundNum%newsPool.length]}`},
+    {round:roundNum,tag:'VOICE',text:`第${roundNum}節 ${pickOne(extraVoices)}`}
+  ];
+  if(roundNum%2===0){
+    items.push({round:roundNum,tag:'RUMOR',text:`第${roundNum}節 ${pickOne(newsPool)}`});
+  }
+  return items;
+}
+
+function buildSeasonOutcomeSnsAndNews(prevDiv,finalRank,teamCount,promoted,relegated,championName){
+  const seasonTag=`S${state.season}最終`;
+  const rivals=Object.values(divisions).flat().filter(n=>n!==state.club);
+  const rival=pickOne(rivals)||'ライバルFC';
+  const posts=[];
+
+  posts.push({
+    tag:'NEWS',
+    text:`${seasonTag} 📰 最終順位確定：${state.club}は${prevDiv} ${finalRank}位（全${teamCount}クラブ）でシーズンを終了。`
+  });
+
+  if(finalRank===1 || championName===state.club){
+    posts.push({tag:'SNS',text:`${seasonTag} 🏆 @サポ歓喜：${prevDiv}制覇！！${state.club}が頂点に立った！最高のシーズンだ！`});
+    posts.push({tag:'NEWS',text:`${seasonTag} 📰 特集：${state.club}が${prevDiv}優勝。来季の補強と国際舞台での戦いに注目。`});
+  }
+
+  if(promoted){
+    posts.push({tag:'SNS',text:`${seasonTag} 🎉 @昇格組：${state.club}、${prevDiv}から${state.div}へ昇格おめでとう！！夢じゃない！`});
+    posts.push({tag:'NEWS',text:`${seasonTag} 📰 昇格決定：${state.club}が${state.div}の切符を獲得。クラブ規模拡大へ。`});
+  }else if(relegated){
+    posts.push({tag:'SNS',text:`${seasonTag} ⚠️ @サポ涙：${prevDiv}から${state.div}へ降格…。必ず這い上がろう、${state.club}。`});
+    posts.push({tag:'NEWS',text:`${seasonTag} 📰 降格確定：${state.club}は${state.div}へ。主力流出の行方と再建策が焦点。`});
+  }else if(finalRank!==1){
+    posts.push({tag:'SNS',text:`${seasonTag} 💬 @サポ総括：${prevDiv}${finalRank}位でフィニッシュ。${rival}との差を縮めて来季へ。`});
+  }
+  return posts;
 }
 
 function rollInjuryEvent(sourceLabel,pool,roundNum){
@@ -882,7 +948,7 @@ function rollInjuryEvent(sourceLabel,pool,roundNum){
   target.stamina=Math.max(35,target.stamina-25);
   state.lineup[target.id]='outside';
   showFullscreenBanner('injury','選手負傷のお知らせ',`${sourceLabel}で ${target.pos} ${target.name} が負傷（全治約${weeks}試合）。`);
-  state.snsFeed.unshift({text:`第${roundNum}節 🚑 ${sourceLabel}負傷：${state.club}の${target.name}が離脱（約${weeks}試合）。`});
+  state.snsFeed.unshift({tag:'NEWS',text:`第${roundNum}節 🚑 ${sourceLabel}負傷：${state.club}の${target.name}が離脱（約${weeks}試合）。`});
   return true;
 }
 
@@ -904,7 +970,7 @@ function triggerMatchEventsAfterGame(userWon,userDraw,matchSummary){
     state.managerTrust=Math.max(0,state.managerTrust-(userWon?2:9));
     const reason=candidate.morale<45?`「起用法と戦術に納得がいかない」と${candidate.name}が公の場で監督を批判！`:`練習中に${candidate.name}と監督が衝突。ロッカールームの空気が重くなっています。`;
     showFullscreenBanner('conflict','監督・選手間の対立発生',`${reason}（${candidate.name} 士気${candidate.morale} / 信頼度 ${state.managerTrust}）`);
-    state.snsFeed.unshift({text:`第${roundNum}節 💢 対立報道：${candidate.name}と監督が衝突。信頼度が${state.managerTrust}に低下。`});
+    state.snsFeed.unshift({tag:'SNS',text:`第${roundNum}節 💢 対立報道：${candidate.name}と監督が衝突。信頼度が${state.managerTrust}に低下。`});
   }else{
     state.managerTrust=Math.max(0,Math.min(100,state.managerTrust+(userWon?4:userDraw?0:-3)));
   }
@@ -918,13 +984,13 @@ function triggerMatchEventsAfterGame(userWon,userDraw,matchSummary){
   }
 
   const posts=buildRoundSnsAndTransfers(roundNum,matchSummary,userWon,userDraw);
-  state.snsFeed=[...posts,...state.snsFeed].slice(0,36);
+  state.snsFeed=[...posts,...state.snsFeed].slice(0,45);
 }
 
 function renderSnsFeed(){
   const box=$('snsFeed');if(!box||!state)return;ensureManagerState();
   if(!state.snsFeed.length){box.innerHTML='<div class="muted">第1節終了後から、SNSの反応・移籍ニュース・試合結果速報が更新されます。</div>';return;}
-  box.innerHTML=state.snsFeed.slice(0,15).map(item=>`<div class="event">${item.text}</div>`).join('');
+  box.innerHTML=state.snsFeed.slice(0,18).map(item=>`<div class="event">${item.text}</div>`).join('');
 }
 
 function render(){
@@ -1027,7 +1093,7 @@ function renderMarket(){
       state.money-=p.price;
       const np={id:'p_'+Date.now()+'_'+Math.random().toString(36).slice(2,5),name:p.name,pos:p.pos,age:p.age,rate:p.rate,stamina:100,morale:80,injuryWeeks:0,contract:3,wage:p.wage||calcPlayerWage(p.rate),growthPool:0};
       state.roster.push(np);state.lineup[np.id]='bench';state.market.splice(idx,1);
-      state.snsFeed.unshift({text:`📰 移籍成立：${state.club}が${p.pos} ${p.name}（能力${p.rate}）を獲得！`});
+      state.snsFeed.unshift({tag:'NEWS',text:`📰 移籍成立：${state.club}が${p.pos} ${p.name}（能力${p.rate}）を獲得！`});
       state.news=`移籍成立：${p.pos} ${p.name}を${formatMoney(p.price)}で獲得しました。`;render();
     };
   });
@@ -1456,13 +1522,20 @@ function endSeason(forcedPoWinner=null){
     const promoted=!prevDiv.startsWith('アジア・')&&divTier(state.div)<divTier(prevDiv);
     if(promoted)showFullscreenBanner('promotion',`${state.div} 昇格決定！`,`${state.club}が${prevDiv}から${state.div}へ昇格しました！`);
     else if(relegated)showFullscreenBanner('relegation',`${state.div} 降格決定…`,`${state.club}は${prevDiv}から${state.div}へ降格となりました。`);
+
+    const champName=(state.world[prevDiv]&&sortedTable(prevDiv)[0])?sortedTable(prevDiv)[0].name:'';
+    const outcomePosts=buildSeasonOutcomeSnsAndNews(prevDiv,preRank,teamCount,promoted,relegated,champName);
+    ensureManagerState();
+    state.snsFeed=[...outcomePosts,...state.snsFeed].slice(0,45);
+    outcomePosts.forEach(p=>{if(p.tag==='NEWS')notes.unshift(p.text);});
+
     if(!state.contract)state.contract=makeContract(state.div,state.club,state.world,2);
     state.contract.yearsLeft=Math.max(0,state.contract.yearsLeft-1);
     const lowRank=(preRank>=Math.ceil(teamCount*0.85)||preRank>state.contract.targetRank+5);
     if(relegated||lowRank){state.contract.pendingAction='sacked';state.contract.sackedReason=`成績不振または降格により解任されました。`;state.contract.offers=pickRandomOffers(state.club);}
     else if(state.contract.yearsLeft<=0){state.contract.pendingAction='renew';state.contract.offers=pickRandomOffers(state.club);}
     else state.contract.pendingAction=null;
-    state.postseason=notes;state.seasonDone=true;state.news='シーズン終了！次シーズンへ進めます。';
+    state.postseason=notes;state.seasonDone=true;state.news=`シーズン終了（${prevDiv} ${preRank}位）！次シーズンへ進めます。`;
   }
 }
 
@@ -1504,17 +1577,17 @@ $('autoByPos').onclick=autoSelectByPosition;$('autoByPosTactics').onclick=autoSe
 $('formation').onchange=e=>{state.formation=e.target.value;renderTacticsBoard()};$('style').onchange=e=>{state.style=e.target.value};$('devPolicy').onchange=e=>{state.devPolicy=e.target.value;render()};
 $('cup').onclick=()=>{let m=currentMatch();if(m&&m.competition==='天皇杯'){document.querySelector('[data-tab=home]').click();$('play').click()}else alert('指定節終了後にホームから進行できます。')};
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;window.LiveMatchBoard.stop();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['home','squad','market','tactics','table','schedule','postseason','cups','save'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));$('live').classList.add('hidden')};
-function save(){localStorage.setItem('jleagueCareerSaveV10',JSON.stringify({state,divisions}));alert('保存しました')}
+function save(){localStorage.setItem('jleagueCareerSaveV11',JSON.stringify({state,divisions}));alert('保存しました')}
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();else alert('先にキャリアを開始してください')};
 function hydrateLoaded(x){state=x.state;ensureManagerState();Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();}
-$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV10');if(!d)return alert('保存データがありません');hydrateLoaded(JSON.parse(d))};
+$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV11');if(!d)return alert('保存データがありません');hydrateLoaded(JSON.parse(d))};
 $('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{hydrateLoaded(JSON.parse($('backup').value))}catch(e){alert('読み込めません')}};
 
 const tutorialSteps=[
   {title:'キャリアの始め方',body:'カテゴリーとクラブを選んで「このクラブで開始」を押してください。'},
   {title:'フォーメーションとパス繋ぎ',body:'FWは中央寄りに配置され、試合中は選手同士でパスを繋ぎながら相手陣内でシュートを打ちます。'},
   {title:'怪我（5%）と対立・解任',body:'試合・練習後に各5%の確率で怪我が発生し、信頼度低下で途中解任されることもあります。'},
-  {title:'毎節SNS＆移籍ニュース',body:'ホーム画面のタイムラインでサポーターの反応や移籍・試合結果速報を確認できます。'},
+  {title:'毎節SNS＆最終順位ニュース',body:'ホーム画面のタイムラインでサポーターの反応や移籍・試合結果速報、さらに優勝・昇格・降格時のSNS投稿も確認できます。'},
   {title:'セーブ',body:'いつでも端末内保存や書き出しが可能です。'}
 ];
 let tutIndex=0;
