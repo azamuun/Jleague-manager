@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}td,th{p
 </style>
 </head>
 <body><main>
-<header class="row"><div><div class="muted">FOOTBALL MANAGEMENT</div><h1>⚽ Soccer Manager Simulation</h1><div class="muted">欧州CL・EL・CFL風大会 / 5大リーグ3部制 / Jリーグ・地域・県リーグ復活 / 年俸・契約更新</div></div><button id="quickSave">セーブ</button></header>
+<header class="row"><div><div class="muted">FOOTBALL MANAGEMENT</div><h1>⚽ Soccer Manager Simulation</h1><div class="muted">チーム消失バグ修正版 / 欧州CL・EL・CFL風 / 5大リーグ3部制 / Jリーグ・地域・県リーグ</div></div><button id="quickSave">セーブ</button></header>
 
 <section id="setup" class="card">
 <h2>新しいキャリア</h2>
@@ -169,8 +169,20 @@ const prefectureClubBases=['ヴァンフォーレ','アルビレックス','カ�
 prefectures.forEach(pref=>{
   baseDivisions[pref+'県リーグ']=prefectureClubBases.map((base,i)=>`${pref}${base}${['ネオ','SC','ユナイテッド','FC','プラス','アスレティック'][i]}`);
 });
+
 const divisions={...baseDivisions};
 const continentalGuests={'欧州':[{name:'レアル・マドリーナ',skill:92},{name:'マンチェスター・シティーズ',skill:91},{name:'バイエルン・ミュンヘン',skill:90}],'南米':[{name:'フラメンゴ・リオFC',skill:84},{name:'リーベル・ブエノスSC',skill:83}],'北中米':[{name:'モンテレイ・ノルテFC',skill:79}],'アフリカ':[{name:'アル・アハリ・カイロFC',skill:78}],'オセアニア':[{name:'オークランド・シティ風FC',skill:70}]};
+
+function restoreMissingDivisions(savedDivs){
+  Object.keys(baseDivisions).forEach(k=>{
+    if(!Array.isArray(divisions[k])||!divisions[k].length)divisions[k]=[...baseDivisions[k]];
+  });
+  if(savedDivs&&typeof savedDivs==='object'){
+    Object.keys(savedDivs).forEach(k=>{
+      if(Array.isArray(savedDivs[k])&&savedDivs[k].length)divisions[k]=[...savedDivs[k]];
+    });
+  }
+}
 
 function initialMoney(d){if(d.includes('1部 (PL)')||d.includes('1部 (La Liga)')||d.includes('1部 (Serie A)')||d.includes('1部 (Bundesliga)'))return 30;if(d.includes('1部 (Ligue 1)'))return 22;if(d.includes('2部 ('))return 10;if(d.includes('3部 ('))return 4;if(d.startsWith('アジア・'))return 12;if(d==='J1')return 15;if(d==='J2')return 5;if(d==='J3')return 1.5;if(d==='JFL')return 0.8;if(d.includes('地域'))return 0.4;return 0.1;}
 function formatMoney(m){return m<1?Math.round(m*10000)+'万':m.toFixed(2).replace(/\.?0+$/,'')+'億';}
@@ -181,14 +193,14 @@ function teamStars(score){return scoreToStars(score)}
 
 let state=null,live=null;
 function ensureRosterIds(){if(!state||!state.roster)return;state.roster.forEach((p,i)=>{if(p.id===undefined)p.id='p_'+i;if(p.wage===undefined)p.wage=calcWage(p.rate);if(p.contractYears===undefined)p.contractYears=1+(i%3);});if(!state.lineup)state.lineup={};if(state.roster.filter(p=>(state.lineup[p.id]||'outside')==='starter').length===0)state.roster.forEach((p,i)=>{state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside'});}
-function fill(){let opts=Object.keys(divisions);$('division').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');$('customDiv').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');updateClubs()}
+function fill(){restoreMissingDivisions();let opts=Object.keys(divisions);$('division').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');$('customDiv').innerHTML=opts.map(x=>`<option>${x}</option>`).join('');updateClubs()}
 function updateClubs(){$('club').innerHTML=(divisions[$('division').value]||[]).map(x=>`<option>${x}</option>`).join('')}
 $('division').onchange=updateClubs;fill();
 $('createClub').onclick=()=>{let n=$('customName').value.trim(),d=$('customDiv').value;if(!n)return alert('クラブ名を入力してください');if(!divisions[d].includes(n))divisions[d].push(n);updateClubs();$('division').value=d;updateClubs();$('club').value=n;alert(n+'を追加しました。')};
 function shuffle(a){let x=[...a];for(let i=x.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
 function makeSchedule(teams){let arr=[...teams],n=arr.length;if(n%2)arr.push(null);let rounds=[];for(let r=0;r<arr.length-1;r++){let games=[];for(let i=0;i<arr.length/2;i++){let h=arr[i],a=arr[arr.length-1-i];if(h&&a){if(r%2)[h,a]=[a,h];games.push({home:h,away:a,played:false,homeGoals:null,awayGoals:null,events:[]})}}rounds.push(games);arr=[arr[0],arr[arr.length-1],...arr.slice(1,-1)]}return [...rounds,...rounds.map(g=>g.map(m=>({home:m.away,away:m.home,played:false,homeGoals:null,awayGoals:null,events:[]}]))]}
-function createLeague(teams,level){return {teams:[...teams],schedule:makeSchedule(teams),round:0,table:teams.map(name=>({name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,skill:level+Math.floor(Math.random()*9)-4}))}}
-function seedWorld(){let world={};Object.keys(divisions).forEach(d=>{world[d]=createLeague(divisions[d],baseSkillForDiv(d))});return world}
+function createLeague(teams,level){const unique=[...new Set(teams)];return {teams:unique,schedule:makeSchedule(unique),round:0,table:unique.map(name=>({name,played:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,skill:level+Math.floor(Math.random()*9)-4}))}}
+function seedWorld(){restoreMissingDivisions();let world={};Object.keys(divisions).forEach(d=>{world[d]=createLeague(divisions[d],baseSkillForDiv(d))});return world}
 function generateMarketPool(baseRate){const poses=['GK','DF','MF','FW'];return Array.from({length:12},(_,i)=>{const pos=poses[i%4],isForeign=Math.random()<0.55,rate=Math.max(45,Math.min(94,baseRate+Math.floor(Math.random()*19)-6+(isForeign?2:0))),price=Math.max(0.05,Math.round(((rate-40)*(rate-40))/260*100)/100),wage=calcWage(rate);return {id:'m_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,5),name:randomPlayerName(isForeign?1:0),pos,age:18+Math.floor(Math.random()*15),rate,price,wage};});}
 
 function begin(d,n){
@@ -198,17 +210,38 @@ function begin(d,n){
   $('setup').classList.add('hidden');$('game').classList.remove('hidden');render();
 }
 $('start').onclick=()=>begin($('division').value,$('club').value);
-function league(){return state.world[state.div]}
-function sortedTable(d){return [...state.world[d].table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,'ja'))}
+function league(){
+  if(!state.world[state.div]){
+    restoreMissingDivisions();
+    state.world[state.div]=createLeague(divisions[state.div]||[state.club],baseSkillForDiv(state.div));
+  }
+  return state.world[state.div];
+}
+function sortedTable(d){
+  if(!state.world[d]){restoreMissingDivisions();state.world[d]=createLeague(divisions[d]||[],baseSkillForDiv(d));}
+  return [...state.world[d].table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.name.localeCompare(b.name,'ja'));
+}
 function userRank(){return sortedTable(state.div).findIndex(x=>x.name===state.club)+1}
 function currentMatch(){let l=league(),games=l.schedule[l.round]||[];return games.find(m=>m.home===state.club||m.away===state.club)}
 function ratingFor(name){for(const l of Object.values(state.world)){let t=l.table.find(x=>x.name===name);if(t)return t.skill}for(const list of Object.values(continentalGuests)){let g=list.find(x=>x.name===name);if(g)return g.skill}return 50;}
 function poisson(lambda){let L=Math.exp(-Math.max(.05,Math.min(3,lambda))),k=0,p=1;do{k++;p*=Math.random()}while(p>L&&k<8);return k-1}
 function simulateResult(home,away,hb=0){let h=ratingFor(home)+hb+4,a=ratingFor(away);return [Math.min(6,poisson(Math.max(.3,(h-a+9)/18))),Math.min(6,poisson(Math.max(.25,(a-h+9)/19)))]}
-function updateTable(l,m){let h=l.table.find(x=>x.name===m.home),a=l.table.find(x=>x.name===m.away),hg=m.homeGoals,ag=m.awayGoals;h.played++;a.played++;h.gf+=hg;h.ga+=ag;a.gf+=ag;a.ga+=hg;if(hg>ag){h.w++;a.l++;h.pts+=3}else if(hg<ag){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}}
-function oneMatch(a,b){let ra=ratingFor(a),rb=ratingFor(b);return Math.random()<(ra+3)/(ra+rb+6)?a:b}
-function twoLegged(a,b){const l1=simulateResult(a,b,2),l2=simulateResult(b,a,2);const aggA=l1[0]+l2[1],aggB=l1[1]+l2[0];return aggA>aggB?a:aggB>aggA?b:oneMatch(a,b)}
-function replaceTeam(division,outName,inName){let arr=divisions[division],idx=arr.indexOf(outName);if(idx>=0)arr[idx]=inName;else arr.push(inName);state.world[division]=createLeague(arr,baseSkillForDiv(division));}
+function updateTable(l,m){let h=l.table.find(x=>x.name===m.home),a=l.table.find(x=>x.name===m.away);if(!h||!a)return;let hg=m.homeGoals,ag=m.awayGoals;h.played++;a.played++;h.gf+=hg;h.ga+=ag;a.gf+=ag;a.ga+=hg;if(hg>ag){h.w++;a.l++;h.pts+=3}else if(hg<ag){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}}
+
+/* チーム消失を防ぐ安全なスワップ処理 */
+function swapTeamsBetweenDivisions(divA,teamA,divB,teamB){
+  if(!divisions[divA]||!divisions[divB]||!teamA||!teamB||teamA===teamB)return;
+  const arrA=[...divisions[divA]],arrB=[...divisions[divB]];
+  const idxA=arrA.indexOf(teamA),idxB=arrB.indexOf(teamB);
+  if(idxA<0||idxB<0)return;
+  arrA[idxA]=teamB;
+  arrB[idxB]=teamA;
+  divisions[divA]=arrA;
+  divisions[divB]=arrB;
+  state.world[divA]=createLeague(arrA,baseSkillForDiv(divA));
+  state.world[divB]=createLeague(arrB,baseSkillForDiv(divB));
+}
+
 function playKo(pairs){return pairs.map(([a,b])=>{let[g1,g2]=simulateResult(a,b,0),w=g1>g2?a:g2>g1?b:(Math.random()<0.5?a:b);return{label:`${a} ${g1}-${g2} ${b}`+(g1===g2?` (PK:${w})`:''),winner:w,runnerUp:w===a?b:a}})}
 function runEuroCup(key,teams,prize,title){const list=shuffle(teams.slice(0,8));const qf=playKo([[list[0],list[1]],[list[2],list[3]],[list[4],list[5]],[list[6],list[7]]]);const sf=playKo([[qf[0].winner,qf[1].winner],[qf[2].winner,qf[3].winner]]);const fin=playKo([[sf[0].winner,sf[1].winner]])[0];state[key]={qf,sf,fin,champion:fin.winner,runnerUp:fin.runnerUp};if(fin.winner===state.club){state.money+=prize;state.news=`🏆 ${title}優勝！賞金${prize}億円を獲得！`;}else state.news=`${title}終了：${fin.winner}が優勝しました。`;render();}
 function euroEntrants(rankStart,rankEnd){const top5=['イングランド1部 (PL)','スペイン1部 (La Liga)','イタリア1部 (Serie A)','ドイツ1部 (Bundesliga)','フランス1部 (Ligue 1)'];let res=[];top5.forEach(d=>{if(state.world[d])sortedTable(d).slice(rankStart,rankEnd).forEach(t=>res.push(t.name));});return res.slice(0,8);}
@@ -229,22 +262,26 @@ function endSeason(){
 
   if(d.endsWith('県リーグ')){
     const pref=d.replace('県リーグ',''),reg=prefectureRegion[pref]||'関東',r2=reg+'地域2部';
-    const champ=sortedTable(d)[0].name,rel=sortedTable(r2).slice(-1)[0].name;
-    replaceTeam(r2,rel,champ);replaceTeam(d,champ,rel);
-    if(state.club===champ)state.div=r2;
-    notes.push(`${d}優勝 ${champ} が ${r2} へ昇格！`);
+    const champ=sortedTable(d)[0]?.name,rel=sortedTable(r2).slice(-1)[0]?.name;
+    if(champ&&rel){swapTeamsBetweenDivisions(d,champ,r2,rel);if(state.club===champ)state.div=r2;}
+    notes.push(`${d}優勝 ${champ} が ${r2} へ入替昇格！`);
   }else if(d.endsWith('地域2部')){
     const reg=d.replace('地域2部',''),r1=reg+'地域1部';
-    const up=sortedTable(d)[0].name,down=sortedTable(r1).slice(-1)[0].name;
-    replaceTeam(r1,down,up);replaceTeam(d,up,down);
-    if(state.club===up)state.div=r1;
-    notes.push(`${d}優勝 ${up} が ${r1} へ昇格！`);
+    const up=sortedTable(d)[0]?.name,down=sortedTable(r1).slice(-1)[0]?.name;
+    if(up&&down){swapTeamsBetweenDivisions(d,up,r1,down);if(state.club===up)state.div=r1;}
+    notes.push(`${d}優勝 ${up} が ${r1} へ入替昇格！`);
   }else if(d.endsWith('地域1部')){
     const reg=d.replace('地域1部',''),r2=reg+'地域2部';
-    const down=sortedTable(d).slice(-1)[0].name,up=sortedTable(r2)[0].name;
-    replaceTeam(d,down,up);replaceTeam(r2,up,down);
-    if(state.club===down)state.div=r2;
+    const down=sortedTable(d).slice(-1)[0]?.name,up=sortedTable(r2)[0]?.name;
+    if(down&&up){swapTeamsBetweenDivisions(d,down,r2,up);if(state.club===down)state.div=r2;}
     notes.push(`${d}最終順位：${userRank()}位`);
+  }else if(d==='J1'||d==='J2'){
+    const t1=sortedTable('J1'),t2=sortedTable('J2');
+    for(let i=0;i<3;i++){
+      const down=t1[t1.length-1-i]?.name,up=t2[i]?.name;
+      if(down&&up){swapTeamsBetweenDivisions('J1',down,'J2',up);if(state.club===down)state.div='J2';if(state.club===up)state.div='J1';}
+    }
+    notes.push(`J1/J2 入れ替え完了`);
   }
   state.postseason=notes;state.seasonDone=true;state.news='シーズン終了！昇降格・年俸処理を完了しました。';
 }
@@ -265,7 +302,7 @@ function renderContracts(){
 }
 
 function render(){
-  if(!state)return;ensureRosterIds();
+  if(!state)return;ensureRosterIds();restoreMissingDivisions();
   if(!state.market||!state.market.length)state.market=generateMarketPool(baseSkillForDiv(state.div));
   $('divisionLabel').textContent=state.div;$('clubName').textContent=state.club;$('seasonLabel').textContent='Season '+state.season;
   $('pts').textContent=(league().table.find(x=>x.name===state.club)||{}).pts||0;$('played').textContent=league().round;$('money').textContent=formatMoney(state.money);$('rank').textContent=league().round?userRank()+'位':'—';
@@ -315,16 +352,17 @@ window.LiveMatchBoard=(()=>{
   drawPitch();return{start,stop};
 })();
 
-$('play').onclick=()=>{let m=currentMatch();if(!m)return;let uh=m.home===state.club,opp=uh?m.away:m.home;$('home').classList.add('hidden');$('live').classList.remove('hidden');window.LiveMatchBoard.start({home:m.home,away:m.away,rl:`第${league().round+1}節`,uh,us:ratingFor(state.club),os:ratingFor(opp),style:state.style,onFinish:res=>{m.homeGoals=res.homeGoals;m.awayGoals=res.awayGoals;m.played=true;updateTable(league(),m);league().round++;state.money+=0.6;league().schedule[league().round-1].forEach(g=>{if(!g.played){let[h,a]=simulateResult(g.home,g.away);g.homeGoals=h;g.awayGoals=a;g.played=true;updateTable(league(),g);}});if(league().round>=league().schedule.length)endSeason();render();$('home').classList.remove('hidden');$('live').classList.remove('hidden');}});};
+$('play').onclick=()=>{let m=currentMatch();if(!m)return;let uh=m.home===state.club,opp=uh?m.away:m.home;$('home').classList.add('hidden');$('live').classList.remove('hidden');window.LiveMatchBoard.start({home:m.home,away:m.away,rl:`第${league().round+1}節`,uh,us:ratingFor(state.club),os:ratingFor(opp),style:state.style,onFinish:res=>{m.homeGoals=res.homeGoals;m.awayGoals=res.awayGoals;m.played=true;updateTable(league(),m);league().round++;state.money+=0.6;(league().schedule[league().round-1]||[]).forEach(g=>{if(!g.played){let[h,a]=simulateResult(g.home,g.away);g.homeGoals=h;g.awayGoals=a;g.played=true;updateTable(league(),g);}});if(league().round>=league().schedule.length)endSeason();render();$('home').classList.remove('hidden');$('live').classList.remove('hidden');}});};
 $('backHome').onclick=()=>{window.LiveMatchBoard.stop();$('live').classList.add('hidden');$('home').classList.remove('hidden');render();};
-function startNextSeason(){if(!state)return;state.season++;state.seasonDone=false;state.postseason=[];state.ecc=null;state.elc=null;state.efc=null;state.acl=null;state.worldCup=null;league().round=0;league().table.forEach(t=>{t.played=0;t.w=0;t.d=0;t.l=0;t.gf=0;t.ga=0;t.pts=0;});league().schedule=makeSchedule(league().teams);render();document.querySelector('[data-tab="home"]').click();}
+function startNextSeason(){if(!state)return;state.season++;state.seasonDone=false;state.postseason=[];state.ecc=null;state.elc=null;state.efc=null;state.acl=null;state.worldCup=null;const l=league();l.round=0;l.table.forEach(t=>{t.played=0;t.w=0;t.d=0;t.l=0;t.gf=0;t.ga=0;t.pts=0;});l.schedule=makeSchedule(l.teams);render();document.querySelector('[data-tab="home"]').click();}
 $('nextSeasonHome').onclick=startNextSeason;document.addEventListener('click',e=>{if(e.target&&e.target.id==='nextSeason')startNextSeason();});
 $('auto').onclick=()=>{ensureRosterIds();state.roster.sort((a,b)=>b.rate-a.rate);state.roster.forEach((p,i)=>state.lineup[p.id]=i<11?'starter':i<18?'bench':'outside');render();};
 $('formation').onchange=e=>{state.formation=e.target.value;renderTacticsBoard();};$('style').onchange=e=>{state.style=e.target.value;};
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;window.LiveMatchBoard.stop();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['home','squad','contracts','market','tactics','table','schedule','postseason','cups','save'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));$('live').classList.add('hidden');};
-function save(){localStorage.setItem('smsSaveV2',JSON.stringify({state,divisions}));alert('保存しました');}
+function save(){localStorage.setItem('smsSaveV3',JSON.stringify({state,divisions}));alert('保存しました');}
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();};
-$('load').onclick=()=>{let d=localStorage.getItem('smsSaveV2');if(!d)return alert('データなし');let x=JSON.parse(d);state=x.state;Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();};
+function applyLoaded(x){state=x.state;restoreMissingDivisions(x.divisions);ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();}
+$('load').onclick=()=>{let d=localStorage.getItem('smsSaveV3');if(!d)return alert('データなし');applyLoaded(JSON.parse(d));};
 $('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions});};
-$('import').onclick=()=>{try{let x=JSON.parse($('backup').value);state=x.state;Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();}catch(e){alert('読み込み失敗');}};
+$('import').onclick=()=>{try{applyLoaded(JSON.parse($('backup').value));}catch(e){alert('読み込み失敗');}};
 </script></body></html>
