@@ -250,7 +250,7 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   <div>
     <div class="brand-kicker">FOOTBALL MANAGER SIMULATION</div>
     <h1>⚽ Jリーグ監督キャリア</h1>
-    <div class="muted">昇降格＆ライブPO ／ 設備＆ライセンス ／ 週次カレンダー ／ 対立・怪我・解任</div>
+    <div class="muted">昇降格＆ライブPO ／ 設備＆ライセンス制限 ／ 週次カレンダー ／ 対立・怪我・解任</div>
   </div>
   <div style="display:flex;gap:8px;flex:0 0 auto">
     <button type="button" id="openTutorial">使い方</button>
@@ -502,8 +502,9 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
     <p class="muted">資金を使って設備レベルを上げると、試合収入・選手成長・怪我予防に永続ボーナスが付きます。</p>
     <div id="facilityList"></div>
     <hr>
-    <h3>🎓 監督ライセンス</h3>
-    <p class="muted">上位ライセンスを取得すると、監督信頼度の回復や上位クラブからのオファーが受けやすくなります。</p>
+    <h3>🎓 監督ライセンス（昇格要件）</h3>
+    <div id="licenseReqNotice" class="notice"></div>
+    <p class="muted">上位ライセンスを取得すると、信頼度回復や上位クラブとの相性が向上します。</p>
     <div id="licenseBox"></div>
   </section>
 
@@ -610,10 +611,20 @@ const facilityDefs=[
 ];
 const licenseDefs=[
   {level:1,name:'C級ライセンス',cost:0,desc:'初期ライセンス（地域・JFLレベル）'},
-  {level:2,name:'B級ライセンス',cost:0.8,desc:'信頼度回復＋1、J3・J2クラブとの相性UP'},
-  {level:3,name:'A級ライセンス',cost:2.0,desc:'信頼度回復＋2、移籍交渉・選手士気に好影響'},
-  {level:4,name:'S級（Pro）ライセンス',cost:4.5,desc:'最高位。J1・国際大会クラスの監督資格'}
+  {level:2,name:'B級ライセンス',cost:1.5,desc:'信頼度回復＋1、J3昇格要件・J2クラブとの相性UP'},
+  {level:3,name:'A級ライセンス',cost:5.0,desc:'信頼度回復＋2、J2昇格要件・移籍交渉に好影響'},
+  {level:4,name:'S級（Pro）ライセンス',cost:12.0,desc:'最高位。J1昇格要件・国際大会クラスの監督資格'}
 ];
+function requiredLicenseForDiv(div){
+  if(div==='J1')return 4;
+  if(div==='J2')return 3;
+  if(div==='J3')return 2;
+  return 1;
+}
+function hasLicenseForPromotion(targetDiv){
+  const cur=(state&&state.licenseLevel)||1;
+  return cur>=requiredLicenseForDiv(targetDiv);
+}
 const rivalDerbies=[
   {name:'信州ダービー',teams:['長野パルセイロス','松本アルピーノ']},
   {name:'大阪ダービー',teams:['大阪ガンバ','大阪セレッソ']},
@@ -1130,9 +1141,20 @@ function renderCalendar(){
 }
 
 function renderFacilities(){
-  const box=$('facilityList'),lbox=$('licenseBox');
+  const box=$('facilityList'),lbox=$('licenseBox'),reqBox=$('licenseReqNotice');
   if(!box||!lbox||!state)return;
   ensureManagerState();
+  const curLic=state.licenseLevel||1;
+  if(reqBox){
+    const targetDiv=state.div==='JFL'?'J3':state.div==='J3'?'J2':state.div==='J2'?'J1':null;
+    if(!targetDiv){
+      reqBox.innerHTML=`現在 <b>${state.div}</b> 在籍中（ライセンス：<b>${licenseNames[curLic]}</b>）。`;
+    }else{
+      const reqLv=requiredLicenseForDiv(targetDiv);
+      const ok=curLic>=reqLv;
+      reqBox.innerHTML=`<b>${targetDiv}</b> 昇格要件：<b>${licenseNames[reqLv]}以上</b> ／ 現在の判定：${ok?'<span style="color:#6ee7b7;font-weight:700">✓ 昇格資格あり</span>':'<span style="color:#fca5a5;font-weight:700">✕ 未取得（昇格・PO不可）</span>'}`;
+    }
+  }
   box.innerHTML=facilityDefs.map(f=>{
     const lv=state.facilities[f.key]||1;
     const cost=Math.round(f.baseCost*lv*lv*100)/100;
@@ -1155,10 +1177,9 @@ function renderFacilities(){
     };
   });
 
-  const cur=state.licenseLevel||1;
   lbox.innerHTML=licenseDefs.map(l=>{
-    const owned=cur>=l.level;
-    const next=l.level===cur+1;
+    const owned=curLic>=l.level;
+    const next=l.level===curLic+1;
     return `<div class="offer-card">
       <div class="info"><b>${l.name}</b> ${owned?'<span class="pill">取得済</span>':''}<br><span class="muted">${l.desc}</span></div>
       ${owned?'':`<button type="button" class="primary" data-lic="${l.level}" ${!next||state.money<l.cost?'disabled':''}>${next?`取得（${formatMoney(l.cost)}）`:'下位を取得後に解放'}</button>`}
@@ -1582,9 +1603,16 @@ function startPlayoffIfNeeded(div,table){
   const rank=table.findIndex(x=>x.name===state.club)+1;
   if((div!=='J2'&&div!=='J3')||rank<3||rank>6||table.length<6)return false;
   if(state.playoff&&state.playoff.active)return true;
+  const targetDiv=div==='J2'?'J1':'J2';
+  if(!hasLicenseForPromotion(targetDiv)){
+    const reqName=licenseNames[requiredLicenseForDiv(targetDiv)]||'上位';
+    state.news=`⚠️ ${targetDiv}昇格プレーオフの出場資格（${reqName}ライセンス）が未取得のため、PO進出を見送りました。`;
+    showFullscreenBanner('relegation','ライセンス不足でPO見送り',`${targetDiv}昇格には「${reqName}ライセンス」が必要です。設備・ライセンス画面から取得してください。`);
+    return false;
+  }
   const t3=table[2].name,t4=table[3].name,t5=table[4].name,t6=table[5].name;
   const userIsFirstSemi=(state.club===t3||state.club===t6),myOpp=userIsFirstSemi?(state.club===t3?t6:t3):(state.club===t4?t5:t4);
-  const otherSemiWinner=userIsFirstSemi?oneMatch(t4,t5):oneMatch(t3,t6),targetDiv=div==='J2'?'J1':'J2';
+  const otherSemiWinner=userIsFirstSemi?oneMatch(t4,t5):oneMatch(t3,t6);
   state.playoff={active:true,div,targetDiv,stage:'semi',fixture:{home:state.club,away:myOpp,played:false,homeGoals:null,awayGoals:null,events:[],competition:'昇格プレーオフ',roundLabel:`${targetDiv}昇格プレーオフ 準決勝`},otherSemiWinner,winner:null};
   state.seasonDone=false;state.news=`🔥 ${div} ${rank}位でフィニッシュ！${state.playoff.fixture.roundLabel}へ進出！`;return true;
 }
@@ -1665,17 +1693,38 @@ function endSeason(forcedPoWinner=null){
     const j1=snap['J1']||[],j2=snap['J2']||[],j3=snap['J3']||[],jfl=snap['JFL']||[];
     if(j1.length>=3&&j2.length>=6){
       const p2=(state.playoff&&state.playoff.div==='J2'&&forcedPoWinner)?{winner:forcedPoWinner,detail:`PO優勝 ${forcedPoWinner}`}:playoff(j2);
-      const j1down=j1.slice(-3).map(x=>x.name),j2up=[...new Set([j2[0].name,j2[1].name,p2.winner])];
+      const j1down=j1.slice(-3).map(x=>x.name);
+      let j2up=[...new Set([j2[0].name,j2[1].name,p2.winner])];
+      if(state.div==='J2'&&j2up.includes(state.club)&&!hasLicenseForPromotion('J1')){
+        j2up=j2up.filter(name=>name!==state.club);
+        notes.push(`⚠️ ライセンス不足（S級未取得）のため、${state.club}のJ1昇格は見送りとなりました。`);
+        showFullscreenBanner('relegation','J1昇格見送り（ライセンス不足）',`${state.club}はJ1昇格に必要な「S級（Pro）ライセンス」を取得していないため残留となります。`);
+      }
       for(let i=0;i<Math.min(j1down.length,j2up.length);i++)swapTeams('J1',j1down[i],'J2',j2up[i]);
       notes.push(`J1降格：${j1down.join('、')} ／ J2昇格：${j2up.join('、')}`);
     }
     if(j2.length>=3&&j3.length>=6){
       const p3=(state.playoff&&state.playoff.div==='J3'&&forcedPoWinner)?{winner:forcedPoWinner,detail:`PO優勝 ${forcedPoWinner}`}:playoff(j3);
-      const j2down=j2.slice(-3).map(x=>x.name),j3up=[...new Set([j3[0].name,j3[1].name,p3.winner])];
+      const j2down=j2.slice(-3).map(x=>x.name);
+      let j3up=[...new Set([j3[0].name,j3[1].name,p3.winner])];
+      if(state.div==='J3'&&j3up.includes(state.club)&&!hasLicenseForPromotion('J2')){
+        j3up=j3up.filter(name=>name!==state.club);
+        notes.push(`⚠️ ライセンス不足（A級未取得）のため、${state.club}のJ2昇格は見送りとなりました。`);
+        showFullscreenBanner('relegation','J2昇格見送り（ライセンス不足）',`${state.club}はJ2昇格に必要な「A級ライセンス」を取得していないため残留となります。`);
+      }
       for(let i=0;i<Math.min(j2down.length,j3up.length);i++)swapTeams('J2',j2down[i],'J3',j3up[i]);
       notes.push(`J2降格：${j2down.join('、')} ／ J3昇格：${j3up.join('、')}`);
     }
-    if(j3.length>=2&&jfl.length>=2){swapTeams('J3',j3[j3.length-1].name,'JFL',jfl[0].name);notes.push(`J3・JFL入れ替え完了`);}
+    if(j3.length>=2&&jfl.length>=2){
+      const jflTop=jfl[0].name;
+      if(state.div==='JFL'&&jflTop===state.club&&!hasLicenseForPromotion('J3')){
+        notes.push(`⚠️ ライセンス不足（B級未取得）のため、${state.club}のJ3昇格は見送りとなりました。`);
+        showFullscreenBanner('relegation','J3昇格見送り（ライセンス不足）',`${state.club}はJ3昇格に必要な「B級ライセンス」を取得していないため残留となります。`);
+      }else{
+        swapTeams('J3',j3[j3.length-1].name,'JFL',jflTop);
+        notes.push(`J3・JFL入れ替え完了`);
+      }
+    }
     resetWorldForNewSeason();
   }finally{
     syncUserClubDivision();
@@ -1738,10 +1787,10 @@ $('formation').onchange=e=>{state.formation=e.target.value;renderTacticsBoard()}
 $('trainingMenu').onchange=e=>{state.trainingMenu=e.target.value;state.news=`今月の練習内容を「${trainingLabels[state.trainingMenu]}」に変更しました。`;render();};
 $('cup').onclick=()=>{let m=currentMatch();if(m&&m.competition==='天皇杯'){document.querySelector('[data-tab=home]').click();$('play').click()}else alert('指定節終了後にホームから進行できます。')};
 $('tabs').onclick=e=>{let b=e.target.closest('button[data-tab]');if(!b)return;window.LiveMatchBoard.stop();document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));['home','calendar','squad','market','tactics','facility','table','schedule','postseason','cups','save'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));$('live').classList.add('hidden')};
-function save(){localStorage.setItem('jleagueCareerSaveV13',JSON.stringify({state,divisions}));alert('保存しました')}
+function save(){localStorage.setItem('jleagueCareerSaveV14',JSON.stringify({state,divisions}));alert('保存しました')}
 $('saveBtn').onclick=save;$('quickSave').onclick=()=>{if(state)save();else alert('先にキャリアを開始してください')};
 function hydrateLoaded(x){state=x.state;ensureManagerState();Object.keys(x.divisions).forEach(k=>divisions[k]=x.divisions[k]);syncUserClubDivision();ensureRosterIds();$('setup').classList.add('hidden');$('game').classList.remove('hidden');render();}
-$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV13');if(!d)return alert('保存データがありません');hydrateLoaded(JSON.parse(d))};
+$('load').onclick=()=>{let d=localStorage.getItem('jleagueCareerSaveV14');if(!d)return alert('保存データがありません');hydrateLoaded(JSON.parse(d))};
 $('export').onclick=()=>{$('backup').value=JSON.stringify({state,divisions})};$('import').onclick=()=>{try{hydrateLoaded(JSON.parse($('backup').value))}catch(e){alert('読み込めません')}};
 
 const tutorialSteps=[
@@ -1760,8 +1809,8 @@ const tutorialSteps=[
     body:'「カレンダー」タブでは、<b>信州ダービー</b>などのライバル戦（オレンジ）、<b>天皇杯</b>（紫）、<b>アジア／世界大会</b>（青）、<b>昇格プレーオフ</b>（金）が色分けで強調表示されます。'
   },
   {
-    title:'設備強化と監督ライセンス',
-    body:'「設備・ライセンス」タブでスタジアム・練習場・メディカル・ユースを強化できます。収入や選手成長が伸び、負傷リスクも下がります。上位ライセンス取得で信頼度も安定します。'
+    title:'設備強化と監督ライセンス制限',
+    body:'ライセンス価格：B級 1.5億／A級 5.0億／S級 12.0億。<b>J3昇格にB級、J2昇格にA級、J1昇格にS級</b>が必要で、未取得だと自動昇格や昇格プレーオフ進出が見送られます。'
   },
   {
     title:'負傷・対立・契約管理',
